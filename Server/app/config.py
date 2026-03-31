@@ -21,6 +21,27 @@ class Settings(BaseSettings):
         "http://localhost:3000",  
         "http://localhost:5173",  
     ]
+    # Redis
+    REDIS_URL: str = "redis://localhost:6379/0"
+
+    # Rate Limiting Configuration
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_STORAGE: str = "redis"
+    
+    # Global rate limits
+    GLOBAL_RATE_LIMIT: str = "60/minute"
+    
+    # Authentication rate limits (slowapi string format)
+    LOGIN_RATE_LIMIT: str = "5/15minutes"
+    REGISTER_RATE_LIMIT: str = "3/hour"
+
+    # Sliding window log config for login (keep in sync with LOGIN_RATE_LIMIT)
+    LOGIN_RATE_LIMIT_REQUESTS: int = 5
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 900  # 15 minutes
+    
+    # Upload limits. 
+    FREE_TIER_UPLOAD_LIMIT: int = 5
+    PREMIUM_TIER_UPLOAD_LIMIT: int = 50
     
     class Config:
         env_file = ".env"
