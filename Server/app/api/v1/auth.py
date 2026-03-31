@@ -7,11 +7,12 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, Token,ChangePassword
 from app.core.security import (
-    get_password_hash, 
+    get_password_hash,
     verify_password,
     create_access_token,
     get_current_user
 )
+from app.core.rate_limiter import login_rate_limit
 from app.config import settings
 
 router = APIRouter()
@@ -52,11 +53,22 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
     
     return new_user
 
-@router.post("/login", response_model=Token)
+@router.post("/login", response_model=Token, dependencies=[Depends(login_rate_limit)])
 async def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
+    if not form_data.username or not form_data.password:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Username and password are required"
+        )
+    if len(form_data.username) > 255 or len(form_data.password) > 72:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid credentials"
+        )
+
     # Find user by email or username
     user = db.query(User).filter(
         (User.email == form_data.username) | (User.username == form_data.username)
@@ -91,8 +103,6 @@ async def login(
 
 
 
-
-# Add this new endpoint
 @router.post("/change-password")
 async def change_password(
     password_data: ChangePassword,
