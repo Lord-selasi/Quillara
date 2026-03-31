@@ -1,12 +1,29 @@
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator, model_validator
 from datetime import datetime
 from typing import Optional
+import re
 
 # New user creation schema
 class UserCreate(BaseModel):
-    email: EmailStr  
+    email: EmailStr
     username: str = Field(..., min_length=3, max_length=50)
     password: str = Field(..., min_length=8, max_length=72)
+
+    @field_validator('username')
+    @classmethod
+    def username_alphanumeric(cls, v):
+        if not re.match(r'^[a-zA-Z0-9_-]+$', v):
+            raise ValueError('Username may only contain letters, numbers, underscores, and hyphens')
+        return v
+
+    @field_validator('password')
+    @classmethod
+    def password_strength(cls, v):
+        if not any(c.isdigit() for c in v):
+            raise ValueError('Password must contain at least one number')
+        if not any(c.isalpha() for c in v):
+            raise ValueError('Password must contain at least one letter')
+        return v
 
 
 # Login schema
@@ -38,34 +55,26 @@ class Token(BaseModel):
 
 #schema for Password change
 class ChangePassword(BaseModel):
-    old_password: str = Field(..., min_length=3)
+    old_password: str = Field(..., min_length=8, max_length=72)
     new_password: str = Field(..., min_length=8, max_length=72)
     confirm_password: str = Field(..., min_length=8, max_length=72)
 
   
     
-    @validator('new_password')
+    @field_validator('new_password')
+    @classmethod
     def password_strength(cls, v):
-        
-        if len(v) < 8:
-            raise ValueError('Password must be at least 8 characters long')
-        
-        # Check for at least one number
         if not any(char.isdigit() for char in v):
             raise ValueError('Password must contain at least one number')
-        
-        # Check for at least one letter
         if not any(char.isalpha() for char in v):
             raise ValueError('Password must contain at least one letter')
-        
         return v
-    
-    @validator('confirm_password')
-    def passwords_match(cls, v, values):
-        
-        if 'new_password' in values and v != values['new_password']:
+
+    @model_validator(mode='after')
+    def passwords_match(self):
+        if self.new_password != self.confirm_password:
             raise ValueError('Passwords do not match')
-        return v
+        return self
 
 
 class TokenData(BaseModel):
