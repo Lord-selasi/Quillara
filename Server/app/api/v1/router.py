@@ -34,10 +34,3 @@ async def get_info():
         "features": ["upload", "summarize", "questions", "resources"]
     }
 
-@api_router.get("/yes")
-async def get_info():
-    return {
-        "app_name": "Study Aid",
-        "environment": "development",
-        "features": ["upload", "summarize", "questions", "resources"]
-    }
