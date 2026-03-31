@@ -14,8 +14,14 @@ python-dotenv==1.0.0
 pydantic==2.5.0
 pydantic-settings==2.1.0
 
-# Authentication (we'll use later)
+# Authentication
 python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
-python-multipart==0.0.6email-validator==2.3.0
+passlib[argon2,bcrypt]==1.7.4
+python-multipart==0.0.6
 email-validator==2.3.0
+
+# Rate limiting
+slowapi==0.1.9
+
+# Cache / Redis
+redis[hiredis]>=5.0.0
