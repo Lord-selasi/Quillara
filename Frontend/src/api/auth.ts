@@ -1,0 +1,48 @@
+import api from './axios'
+import type {
+  User,
+  Token,
+  RegisterPayload,
+  LoginPayload,
+  ChangePasswordPayload,
+  ForgotPasswordPayload,
+  ResetPasswordPayload,
+} from '@/types/auth'
+
+export const authApi = {
+  async register(data: RegisterPayload): Promise<User> {
+    const res = await api.post<User>('/auth/register', data)
+    return res.data
+  },
+
+  async login(data: LoginPayload): Promise<Token> {
+    // FastAPI's OAuth2PasswordRequestForm requires form-encoded body
+    const form = new URLSearchParams()
+    form.append('username', data.username)
+    form.append('password', data.password)
+    const res = await api.post<Token>('/auth/login', form, {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    })
+    return res.data
+  },
+
+  async me(): Promise<User> {
+    const res = await api.get<User>('/auth/me')
+    return res.data
+  },
+
+  async changePassword(data: ChangePasswordPayload): Promise<{ message: string }> {
+    const res = await api.post<{ message: string }>('/auth/change-password', data)
+    return res.data
+  },
+
+  async forgotPassword(data: ForgotPasswordPayload): Promise<{ message: string }> {
+    const res = await api.post<{ message: string }>('/auth/forgot-password', data)
+    return res.data
+  },
+
+  async resetPassword(data: ResetPasswordPayload): Promise<{ message: string }> {
+    const res = await api.post<{ message: string }>('/auth/reset-password', data)
+    return res.data
+  },
+}

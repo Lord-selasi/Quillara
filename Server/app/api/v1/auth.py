@@ -1,16 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import secrets
+from datetime import timedelta, datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-from datetime import timedelta
 
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse, Token,ChangePassword
+from app.schemas.user import UserCreate, UserResponse, Token, ChangePassword, ForgotPassword, ResetPassword
 from app.core.security import (
     get_password_hash,
     verify_password,
     create_access_token,
-    get_current_user
+    get_current_user,
 )
 from app.core.rate_limiter import login_rate_limit
 from app.config import settings
@@ -139,8 +141,74 @@ async def change_password(
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: User = Depends(get_current_user)):
-    
     return current_user
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    data: ForgotPassword,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = db.query(User).filter(User.email == data.email).first()
+
+    # Always return 202 — never reveal whether an email exists
+    if not user or not user.is_active:
+        return {"message": "If that email is registered, a reset link has been sent."}
+
+    token = secrets.token_urlsafe(32)
+    user.reset_token = token
+    user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.RESET_TOKEN_EXPIRE_MINUTES
+    )
+    db.commit()
+
+    reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
+
+    arq_pool = request.app.state.arq_pool
+    await arq_pool.enqueue_job(
+        "send_password_reset_email",
+        user.email,
+        user.username,
+        reset_url,
+    )
+
+    return {"message": "If that email is registered, a reset link has been sent."}
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    data: ResetPassword,
+    db: Session = Depends(get_db),
+):
+    user = (
+        db.query(User)
+        .filter(User.reset_token == data.token)
+        .first()
+    )
+
+    if not user or user.reset_token_expires_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token.",
+        )
+
+    expires_at = user.reset_token_expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired reset token.",
+        )
+
+    user.hashed_password = get_password_hash(data.new_password)
+    user.reset_token = None
+    user.reset_token_expires_at = None
+    db.commit()
+
+    return {"message": "Password reset successfully. You can now log in."}
 
 
 

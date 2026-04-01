@@ -39,7 +39,18 @@ class Settings(BaseSettings):
     LOGIN_RATE_LIMIT_REQUESTS: int = 5
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 900  # 15 minutes
     
-    # Upload limits. 
+    # SendGrid
+    SENDGRID_API_KEY: str = ""
+    EMAIL_FROM: str = "noreply@studyaid.app"
+    EMAIL_FROM_NAME: str = "StudyAid"
+
+    # Frontend base URL (used in reset email links)
+    FRONTEND_URL: str = "http://localhost:5173"
+
+    # Password reset token TTL
+    RESET_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Upload limits
     FREE_TIER_UPLOAD_LIMIT: int = 5
     PREMIUM_TIER_UPLOAD_LIMIT: int = 50
     

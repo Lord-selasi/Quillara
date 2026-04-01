@@ -3,6 +3,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import DateTime
 from app.db.base import Base
 from typing import Optional
+from datetime import datetime
 
 class User(Base):
     __tablename__ = "users"
@@ -22,7 +23,11 @@ class User(Base):
     )
     
 
-    #A quick debug function
+    reset_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
+    reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     def __repr__(self):
         return f"<User(id={self.id}, username='{self.username}', email='{self.email}')>"
     
