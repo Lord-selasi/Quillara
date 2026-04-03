@@ -4,7 +4,7 @@ import time
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
-from fastapi import Request, HTTPException, status
+from fastapi import Depends, Request, HTTPException, status
 from fastapi.responses import JSONResponse
 import logging
 
@@ -73,9 +73,10 @@ class SlidingWindowLogLimiter:
     logged — login authentication still rejects invalid credentials.
     """
 
-    def __init__(self, max_requests: int, window_seconds: int):
+    def __init__(self, max_requests: int, window_seconds: int, namespace: str = "login"):
         self.max_requests = max_requests
         self.window_seconds = window_seconds
+        self.namespace = namespace
 
     async def check(self, key: str, redis) -> tuple[bool, int]:
         """
@@ -84,7 +85,7 @@ class SlidingWindowLogLimiter:
         """
         now = time.time()
         window_start = now - self.window_seconds
-        redis_key = f"swl:login:{key}"
+        redis_key = f"swl:{self.namespace}:{key}"
         # Unique member prevents score collisions under high concurrency
         member = f"{now:.6f}-{os.urandom(4).hex()}"
 
@@ -144,3 +145,66 @@ async def login_rate_limit(request: Request) -> None:
                 "X-RateLimit-Remaining": "0",
             }
         )
+
+
+# Per-user upload rate limiters — keyed on user_id, tiered by is_premium
+_upload_limiter_free = SlidingWindowLogLimiter(
+    max_requests=settings.FREE_TIER_UPLOAD_RATE_REQUESTS,
+    window_seconds=settings.UPLOAD_RATE_WINDOW_SECONDS,
+    namespace="upload",
+)
+_upload_limiter_premium = SlidingWindowLogLimiter(
+    max_requests=settings.PREMIUM_TIER_UPLOAD_RATE_REQUESTS,
+    window_seconds=settings.UPLOAD_RATE_WINDOW_SECONDS,
+    namespace="upload",
+)
+
+
+def _make_upload_rate_limit():
+    """
+    Returns the real upload_rate_limit dependency after all modules are loaded.
+    Defined as a factory to avoid circular imports at module load time.
+    """
+    from app.core.security import get_current_user
+    from app.models.user import User
+
+    async def _upload_rate_limit(
+        request: Request,
+        current_user: User = Depends(get_current_user),
+    ) -> None:
+        """
+        FastAPI dependency — per-user sliding-window upload rate limit.
+        Tiered: free users get FREE_TIER_UPLOAD_RATE_REQUESTS/hour,
+        premium users get PREMIUM_TIER_UPLOAD_RATE_REQUESTS/hour.
+        """
+        limiter = (
+            _upload_limiter_premium if current_user.is_premium else _upload_limiter_free
+        )
+        redis = request.app.state.redis
+        allowed, retry_after = await limiter.check(str(current_user.id), redis)
+
+        if not allowed:
+            limit = (
+                settings.PREMIUM_TIER_UPLOAD_RATE_REQUESTS
+                if current_user.is_premium
+                else settings.FREE_TIER_UPLOAD_RATE_REQUESTS
+            )
+            logger.warning(f"Upload rate limit exceeded for user_id={current_user.id}")
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=(
+                    f"Upload limit reached. You can upload {limit} files per hour. "
+                    f"Try again in {retry_after} seconds."
+                ),
+                headers={
+                    "Retry-After": str(retry_after),
+                    "X-RateLimit-Limit": str(limit),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+
+    return _upload_rate_limit
+
+
+# Resolved at first import of this name — avoids circular import at module level
+upload_rate_limit = _make_upload_rate_limit()
