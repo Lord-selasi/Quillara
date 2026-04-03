@@ -1,8 +1,8 @@
 from sqlalchemy import String, Boolean, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import DateTime
 from app.db.base import Base
-from typing import Optional
+from typing import Optional, List
 from datetime import datetime
 
 class User(Base):
@@ -26,6 +26,10 @@ class User(Base):
     reset_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
     reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+
+    documents: Mapped[List["Document"]] = relationship(
+        "Document", back_populates="user", cascade="all, delete-orphan"
     )
 
     def __repr__(self):
