@@ -1,10 +1,11 @@
 from fastapi import APIRouter
-from app.api.v1 import auth, admin
+from app.api.v1 import auth, admin, uploads
 
 api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 api_router.include_router(admin.router, prefix="/admin", tags=["Admin"])
+api_router.include_router(uploads.router, prefix="/uploads", tags=["Uploads"])
 
 
 @api_router.get("/health")

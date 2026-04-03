@@ -1,0 +1,243 @@
+import logging
+from typing import List
+
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from sqlalchemy.orm import Session
+
+from app.core.file_validator import (
+    FileValidationError,
+    VirusDetectedError,
+    compute_sha256,
+    validate_and_scan,
+)
+from app.core.rate_limiter import upload_rate_limit
+from app.core.security import get_current_user
+from app.core.storage import StorageError, build_storage_key, delete_file, generate_presigned_url, upload_file
+from app.db.session import get_db
+from app.models.document import Document, DocumentStatus
+from app.models.user import User
+from app.schemas.document import DocumentDetailResponse, DocumentResponse, UploadResponse
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+
+@router.post(
+    "",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(upload_rate_limit)],
+)
+async def upload_document(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UploadResponse:
+    """
+    Upload a study document (PDF, TXT, or DOCX).
+
+    Pipeline:
+      1. Read bytes into memory (bounded by MAX_UPLOAD_SIZE_BYTES).
+      2. Validate: size, magic-byte MIME, extension, structural parse, ClamAV.
+      3. Per-user dedup: if this user already uploaded the same file, return the
+         existing record without re-storing.
+      4. Enforce the user's document quota (free vs premium).
+      5. Upload to R2 and persist DB record.
+    """
+    # Read into memory — UploadFile.read() streams from the ASGI buffer.
+    # We cap at MAX + 1 so we can detect oversize without loading the full file.
+    raw = await file.read(settings.MAX_UPLOAD_SIZE_BYTES + 1)
+
+    if len(raw) > settings.MAX_UPLOAD_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"File exceeds the maximum allowed size of {settings.MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)} MB.",
+        )
+
+    # Validate and scan
+    try:
+        detected_mime = validate_and_scan(raw, file.filename or "")
+    except VirusDetectedError as exc:
+        logger.warning(f"Virus detected in upload from user_id={current_user.id}: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="File rejected: virus or malware detected.",
+        )
+    except FileValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+
+    content_hash = compute_sha256(raw)
+
+    # Per-user dedup: same hash → same user already has this file
+    existing = (
+        db.query(Document)
+        .filter(
+            Document.user_id == current_user.id,
+            Document.content_hash == content_hash,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if existing:
+        return UploadResponse(
+            message="File already uploaded. Returning existing record.",
+            document=DocumentResponse.model_validate(existing),
+        )
+
+    # Quota check
+    upload_limit = (
+        settings.PREMIUM_TIER_UPLOAD_LIMIT
+        if current_user.is_premium
+        else settings.FREE_TIER_UPLOAD_LIMIT
+    )
+    doc_count = (
+        db.query(Document)
+        .filter(
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .count()
+    )
+    if doc_count >= upload_limit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Upload quota reached ({upload_limit} documents). "
+                "Upgrade to premium for a higher limit."
+                if not current_user.is_premium
+                else f"Upload quota of {upload_limit} documents reached."
+            ),
+        )
+
+    storage_key = build_storage_key(current_user.id, file.filename or "upload")
+
+    # Persist a pending record before touching R2 — if R2 fails we have a record to clean up
+    doc = Document(
+        user_id=current_user.id,
+        original_filename=file.filename or "upload",
+        mime_type=detected_mime,
+        size_bytes=len(raw),
+        content_hash=content_hash,
+        storage_key=storage_key,
+        status=DocumentStatus.pending,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+
+    try:
+        upload_file(raw, storage_key, detected_mime)
+    except StorageError as exc:
+        doc.status = DocumentStatus.failed
+        doc.failure_reason = "Storage upload failed."
+        db.commit()
+        logger.error(f"R2 upload failed for document_id={doc.id}: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to store file. Please try again.",
+        )
+
+    doc.status = DocumentStatus.ready
+    db.commit()
+    db.refresh(doc)
+
+    return UploadResponse(
+        message="File uploaded successfully.",
+        document=DocumentResponse.model_validate(doc),
+    )
+
+
+@router.get("", response_model=List[DocumentResponse])
+def list_documents(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> List[DocumentResponse]:
+    """Return all ready documents for the authenticated user, newest first."""
+    docs = (
+        db.query(Document)
+        .filter(
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .order_by(Document.created_at.desc())
+        .all()
+    )
+    return [DocumentResponse.model_validate(d) for d in docs]
+
+
+@router.get("/{document_id}", response_model=DocumentDetailResponse)
+def get_document(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentDetailResponse:
+    """
+    Return document metadata and a short-lived presigned R2 download URL.
+    The URL expires after settings.R2_PRESIGNED_URL_EXPIRES seconds.
+    """
+    doc = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if not doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    try:
+        url = generate_presigned_url(doc.storage_key)
+    except StorageError:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Could not generate download URL. Please try again.",
+        )
+
+    return DocumentDetailResponse(
+        **DocumentResponse.model_validate(doc).model_dump(),
+        download_url=url,
+    )
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Delete a document from R2 and remove the DB record."""
+    doc = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+        )
+        .first()
+    )
+    if not doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    try:
+        delete_file(doc.storage_key)
+    except StorageError as exc:
+        logger.error(f"R2 delete failed for document_id={doc.id}: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to delete file from storage. Please try again.",
+        )
+
+    db.delete(doc)
+    db.commit()
