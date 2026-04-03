@@ -5,6 +5,7 @@ import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
 import Dashboard from '@/pages/Dashboard'
+import Uploads from '@/pages/Uploads'
 import Settings from '@/pages/Settings'
 import Admin from '@/pages/Admin'
 import ForgotPassword from '@/pages/ForgotPassword'
@@ -34,6 +35,7 @@ export default function App() {
           {/* Protected */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/uploads" element={<Uploads />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/admin" element={<Admin />} />
           </Route>
