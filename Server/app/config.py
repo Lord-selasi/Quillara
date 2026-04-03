@@ -50,10 +50,36 @@ class Settings(BaseSettings):
     # Password reset token TTL
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
 
-    # Upload limits
+    # Upload limits (total document count per user)
     FREE_TIER_UPLOAD_LIMIT: int = 5
     PREMIUM_TIER_UPLOAD_LIMIT: int = 50
-    
+
+    # Upload rate limits (requests per hour, sliding window)
+    FREE_TIER_UPLOAD_RATE_REQUESTS: int = 3
+    PREMIUM_TIER_UPLOAD_RATE_REQUESTS: int = 10
+    UPLOAD_RATE_WINDOW_SECONDS: int = 3600  # 1 hour
+
+    # File upload constraints
+    MAX_UPLOAD_SIZE_BYTES: int = 25 * 1024 * 1024  # 25 MB
+    ALLOWED_MIME_TYPES: List[str] = [
+        "application/pdf",
+        "text/plain",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ]
+    ALLOWED_EXTENSIONS: List[str] = [".pdf", ".txt", ".docx"]
+
+    # Cloudflare R2 (S3-compatible)
+    R2_ACCOUNT_ID: str = ""
+    R2_ACCESS_KEY_ID: str = ""
+    R2_SECRET_ACCESS_KEY: str = ""
+    R2_BUCKET_NAME: str = "studyaid-uploads"
+    # Presigned URL TTL in seconds (1 hour)
+    R2_PRESIGNED_URL_EXPIRES: int = 3600
+
+    # ClamAV
+    CLAMAV_HOST: str = "localhost"
+    CLAMAV_PORT: int = 3310
+
     class Config:
         env_file = ".env"
         case_sensitive = True
