@@ -80,6 +80,20 @@ class Settings(BaseSettings):
     CLAMAV_HOST: str = "localhost"
     CLAMAV_PORT: int = 3310
 
+    # Anthropic
+    ANTHROPIC_API_KEY: str = ""
+
+    # Processing
+    EMBEDDING_MODEL: str = "all-MiniLM-L6-v2"
+    EMBEDDING_DIM: int = 384
+    SUMMARY_MODEL: str = "claude-haiku-4-5"
+    # Max chars of document text sent to the LLM for summarization
+    SUMMARY_MAX_CHARS: int = 4000
+    # Semantic chunking: sentences where cosine distance exceeds this percentile are breakpoints
+    CHUNK_BREAKPOINT_PERCENTILE: int = 95
+    # Hard upper bound on chunk word count before forced split
+    CHUNK_MAX_WORDS: int = 300
+
     class Config:
         env_file = ".env"
         case_sensitive = True

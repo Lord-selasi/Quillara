@@ -47,6 +47,16 @@ PyMuPDF==1.23.8
 # ClamAV antivirus scanning
 pyclamd==0.4.0
 
+# Vector storage
+pgvector>=0.2.4
+
+# Embeddings
+sentence-transformers>=2.7.0
+numpy>=1.24.0
+
+# LLM
+anthropic>=0.34.0
+
 # Testing
 pytest==7.4.3
 httpx==0.26.0
