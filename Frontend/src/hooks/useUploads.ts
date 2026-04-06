@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { uploadsApi } from '@/api/uploads'
+import type { Document } from '@/types/document'
 
 const QUERY_KEY = ['uploads']
 
@@ -7,6 +8,15 @@ export function useDocuments() {
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: uploadsApi.list,
+    // Poll every 4 seconds while any document is still being processed.
+    // Once all are ready/failed the interval stops.
+    refetchInterval: (query) => {
+      const docs: Document[] = query.state.data ?? []
+      const hasProcessing = docs.some(
+        (d) => d.status === 'processing' || d.status === 'pending',
+      )
+      return hasProcessing ? 4000 : false
+    },
   })
 }
 
@@ -36,5 +46,15 @@ export function useDeleteDocument() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEY })
     },
+  })
+}
+
+export function useDocumentSummary(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, id, 'summary'],
+    queryFn: () => uploadsApi.getSummary(id),
+    enabled,
+    // Summaries don't change once generated — cache indefinitely
+    staleTime: Infinity,
   })
 }

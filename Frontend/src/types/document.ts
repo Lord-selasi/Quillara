@@ -14,6 +14,13 @@ export interface DocumentDetail extends Document {
   download_url: string
 }
 
+export interface DocumentSummary {
+  document_id: number
+  summary: string
+  model: string
+  created_at: string
+}
+
 export interface UploadResponse {
   message: string
   document: Document

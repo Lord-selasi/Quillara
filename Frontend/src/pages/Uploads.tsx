@@ -1,9 +1,9 @@
 import { useRef, useState, DragEvent, ChangeEvent } from 'react'
-import { useDocuments, useUploadDocument, useDeleteDocument, useDocumentDetail } from '@/hooks/useUploads'
+import { useDocuments, useUploadDocument, useDeleteDocument, useDocumentDetail, useDocumentSummary } from '@/hooks/useUploads'
 import { useCurrentUser } from '@/hooks/useAuth'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import type { Document } from '@/types/document'
+import type { Document, DocumentStatus } from '@/types/document'
 
 const ACCEPTED_TYPES = ['application/pdf', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
 const ACCEPTED_EXTENSIONS = ['.pdf', '.txt', '.docx']
@@ -26,6 +26,40 @@ function mimeLabel(mime: string): string {
   if (mime === 'text/plain') return 'TXT'
   if (mime.includes('wordprocessingml')) return 'DOCX'
   return mime
+}
+
+function StatusBadge({ status, failureReason }: { status: DocumentStatus; failureReason: string | null }) {
+  if (status === 'ready') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+        Ready
+      </span>
+    )
+  }
+  if (status === 'processing' || status === 'pending') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">
+        <svg className="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        Processing
+      </span>
+    )
+  }
+  if (status === 'failed') {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600 cursor-default"
+        title={failureReason ?? 'Processing failed'}
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+        Failed
+      </span>
+    )
+  }
+  return null
 }
 
 // Validates the file client-side before sending to avoid a round-trip
@@ -59,50 +93,83 @@ function DownloadButton({ doc }: { doc: Document }) {
 function DocumentRow({ doc }: { doc: Document }) {
   const deleteDoc = useDeleteDocument()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
+  const isReady = doc.status === 'ready'
+
+  const { data: summaryData, isFetching: summaryLoading } = useDocumentSummary(
+    doc.id,
+    isReady && showSummary,
+  )
 
   return (
-    <tr className="border-t border-gray-100 hover:bg-gray-50">
-      <td className="py-3 px-4 text-sm text-gray-900 max-w-xs truncate" title={doc.original_filename}>
-        {doc.original_filename}
-      </td>
-      <td className="py-3 px-4 text-sm text-gray-500">
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium">
-          {mimeLabel(doc.mime_type)}
-        </span>
-      </td>
-      <td className="py-3 px-4 text-sm text-gray-500">{formatBytes(doc.size_bytes)}</td>
-      <td className="py-3 px-4 text-sm text-gray-500">{formatDate(doc.created_at)}</td>
-      <td className="py-3 px-4">
-        <div className="flex items-center gap-2">
-          <DownloadButton doc={doc} />
-          {confirmDelete ? (
-            <>
-              <Button
-                variant="danger"
-                loading={deleteDoc.isPending}
-                onClick={() => deleteDoc.mutate(doc.id)}
-                className="text-xs px-3 py-1.5"
-              >
-                Confirm
-              </Button>
+    <>
+      <tr className="border-t border-gray-100 hover:bg-gray-50">
+        <td className="py-3 px-4 text-sm text-gray-900 max-w-xs truncate" title={doc.original_filename}>
+          {doc.original_filename}
+        </td>
+        <td className="py-3 px-4 text-sm text-gray-500">
+          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium">
+            {mimeLabel(doc.mime_type)}
+          </span>
+        </td>
+        <td className="py-3 px-4 text-sm text-gray-500">{formatBytes(doc.size_bytes)}</td>
+        <td className="py-3 px-4 text-sm text-gray-500">{formatDate(doc.created_at)}</td>
+        <td className="py-3 px-4">
+          <StatusBadge status={doc.status} failureReason={doc.failure_reason} />
+        </td>
+        <td className="py-3 px-4">
+          <div className="flex items-center gap-2">
+            {isReady && (
               <button
-                onClick={() => setConfirmDelete(false)}
-                className="text-xs text-gray-500 hover:text-gray-700"
+                onClick={() => setShowSummary((v) => !v)}
+                className="text-xs text-indigo-500 hover:text-indigo-700"
               >
-                Cancel
+                {showSummary ? 'Hide summary' : 'Summary'}
               </button>
-            </>
-          ) : (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="text-xs text-red-500 hover:text-red-700"
-            >
-              Delete
-            </button>
-          )}
-        </div>
-      </td>
-    </tr>
+            )}
+            {isReady && <DownloadButton doc={doc} />}
+            {confirmDelete ? (
+              <>
+                <Button
+                  variant="danger"
+                  loading={deleteDoc.isPending}
+                  onClick={() => deleteDoc.mutate(doc.id)}
+                  className="text-xs px-3 py-1.5"
+                >
+                  Confirm
+                </Button>
+                <button
+                  onClick={() => setConfirmDelete(false)}
+                  className="text-xs text-gray-500 hover:text-gray-700"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="text-xs text-red-500 hover:text-red-700"
+              >
+                Delete
+              </button>
+            )}
+          </div>
+        </td>
+      </tr>
+      {showSummary && isReady && (
+        <tr className="border-t border-gray-100 bg-indigo-50">
+          <td colSpan={6} className="px-4 py-3">
+            {summaryLoading ? (
+              <p className="text-xs text-gray-400">Loading summary...</p>
+            ) : summaryData ? (
+              <p className="text-sm text-gray-700 leading-relaxed">{summaryData.summary}</p>
+            ) : (
+              <p className="text-xs text-gray-400">Summary not available.</p>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
   )
 }
 
@@ -116,8 +183,11 @@ export default function Uploads() {
   const [clientError, setClientError] = useState('')
 
   const uploadLimit = user?.is_premium ? 50 : 5
-  const usedCount = documents.length
-  const atQuota = usedCount >= uploadLimit
+  // Quota is enforced server-side on 'ready' docs only.
+  // Count ready+processing here so the bar reflects in-flight uploads too.
+  const activeCount = documents.filter((d) => d.status === 'ready' || d.status === 'processing').length
+  const readyCount = documents.filter((d) => d.status === 'ready').length
+  const atQuota = readyCount >= uploadLimit
 
   function handleFiles(files: FileList | null) {
     setClientError('')
@@ -133,7 +203,6 @@ export default function Uploads() {
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
     handleFiles(e.target.files)
-    // Reset so the same file can be re-uploaded after a delete
     e.target.value = ''
   }
 
@@ -156,13 +225,16 @@ export default function Uploads() {
     return 'Upload failed. Please try again.'
   }
 
+  const uploadMessage = uploadDoc.data?.message ?? ''
+  const uploadAlertType = uploadMessage.toLowerCase().includes('already') ? 'info' : 'success'
+
   return (
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">My Documents</h1>
           <p className="mt-1 text-sm text-gray-500">
-            {usedCount} / {uploadLimit} documents used
+            {activeCount} / {uploadLimit} documents used
           </p>
         </div>
       </div>
@@ -172,7 +244,7 @@ export default function Uploads() {
         <div className="h-1.5 w-full rounded-full bg-gray-100">
           <div
             className={`h-1.5 rounded-full transition-all ${atQuota ? 'bg-red-500' : 'bg-indigo-500'}`}
-            style={{ width: `${Math.min((usedCount / uploadLimit) * 100, 100)}%` }}
+            style={{ width: `${Math.min((activeCount / uploadLimit) * 100, 100)}%` }}
           />
         </div>
       </div>
@@ -232,12 +304,9 @@ export default function Uploads() {
           <Alert message={clientError || apiErrorMessage()} type="error" />
         </div>
       )}
-      {uploadDoc.isSuccess && (
+      {uploadDoc.isSuccess && uploadMessage && (
         <div className="mb-4">
-          <Alert
-            message={uploadDoc.data.message}
-            type={uploadDoc.data.message.startsWith('File already') ? 'info' : 'success'}
-          />
+          <Alert message={uploadMessage} type={uploadAlertType} />
         </div>
       )}
 
@@ -260,6 +329,7 @@ export default function Uploads() {
                 <th className="py-3 px-4">Type</th>
                 <th className="py-3 px-4">Size</th>
                 <th className="py-3 px-4">Uploaded</th>
+                <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4">Actions</th>
               </tr>
             </thead>
