@@ -15,6 +15,7 @@ from sqlalchemy.orm import sessionmaker
 from app.main import app
 from app.db.base import Base
 from app.db.session import get_db
+from app.models.document import Document, DocumentStatus
 
 TEST_DATABASE_URL = "sqlite:///./test_studyaid.db"
 
@@ -36,10 +37,20 @@ def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 
 
+def mark_doc_ready(doc_id: int) -> None:
+    """Simulate worker completion: set document status to ready."""
+    db = TestingSessionLocal()
+    try:
+        doc = db.query(Document).filter(Document.id == doc_id).first()
+        if doc:
+            doc.status = DocumentStatus.ready
+            db.commit()
+    finally:
+        db.close()
+
+
 def make_mock_redis():
-    # Pipeline methods (zremrangebyscore, zadd, zcard, expire) are NOT awaited —
-    # they queue commands. Only execute() is awaited. Use MagicMock for the queuing
-    # methods to avoid "coroutine never awaited" warnings.
+    # Pipeline methods queue commands synchronously; only execute() is awaited.
     pipeline = MagicMock()
     pipeline.__aenter__ = AsyncMock(return_value=pipeline)
     pipeline.__aexit__ = AsyncMock(return_value=None)
@@ -58,20 +69,29 @@ def make_mock_redis():
     return redis
 
 
+def make_mock_arq_pool():
+    pool = AsyncMock()
+    pool.enqueue_job = AsyncMock()
+    pool.aclose = AsyncMock()
+    return pool
+
+
 @pytest.fixture(scope="session")
 def client():
     Base.metadata.create_all(bind=engine)
     mock_redis = make_mock_redis()
+    mock_arq = make_mock_arq_pool()
     with patch("redis.asyncio.from_url", return_value=mock_redis):
-        with TestClient(app) as c:
-            yield c
+        with patch("app.main.create_pool", return_value=mock_arq):
+            with TestClient(app) as c:
+                yield c
     Base.metadata.drop_all(bind=engine)
     if os.path.exists("./test_studyaid.db"):
         os.remove("./test_studyaid.db")
 
 
 def unique_user() -> dict:
-    """Returns unique registration payload to avoid conflicts between tests."""
+    """Returns a unique registration payload to avoid conflicts between tests."""
     uid = uuid.uuid4().hex[:8]
     return {
         "email": f"user_{uid}@test.com",
