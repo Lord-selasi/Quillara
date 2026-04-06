@@ -75,6 +75,22 @@ def generate_presigned_url(storage_key: str) -> str:
         raise StorageError(f"Could not generate download URL: {exc}") from exc
 
 
+def download_file(storage_key: str) -> bytes:
+    """
+    Download an object from R2 and return its raw bytes.
+    Raises StorageError on failure.
+    """
+    client = _r2_client()
+    try:
+        response = client.get_object(Bucket=settings.R2_BUCKET_NAME, Key=storage_key)
+        data = response["Body"].read()
+        logger.info(f"Downloaded object: {storage_key} ({len(data)} bytes)")
+        return data
+    except (BotoCoreError, ClientError) as exc:
+        logger.error(f"R2 download failed for key {storage_key}: {exc}")
+        raise StorageError(f"Download failed: {exc}") from exc
+
+
 def delete_file(storage_key: str) -> None:
     """Delete an object from R2. Logs but does not raise on missing key."""
     client = _r2_client()
