@@ -23,6 +23,15 @@ class DocumentDetailResponse(DocumentResponse):
     download_url: str
 
 
+class DocumentSummaryResponse(BaseModel):
+    document_id: int
+    summary: str
+    model: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UploadResponse(BaseModel):
     message: str
     document: DocumentResponse

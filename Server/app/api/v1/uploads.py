@@ -1,7 +1,7 @@
 import logging
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
 from sqlalchemy.orm import Session
 
 from app.core.file_validator import (
@@ -16,7 +16,8 @@ from app.core.storage import StorageError, build_storage_key, delete_file, gener
 from app.db.session import get_db
 from app.models.document import Document, DocumentStatus
 from app.models.user import User
-from app.schemas.document import DocumentDetailResponse, DocumentResponse, UploadResponse
+from app.models.summary import DocumentSummary
+from app.schemas.document import DocumentDetailResponse, DocumentResponse, DocumentSummaryResponse, UploadResponse
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ router = APIRouter()
     dependencies=[Depends(upload_rate_limit)],
 )
 async def upload_document(
+    request: Request,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -142,12 +144,18 @@ async def upload_document(
             detail="Failed to store file. Please try again.",
         )
 
-    doc.status = DocumentStatus.ready
+    # File is in R2 — enqueue background processing.
+    # Status remains 'processing'; the worker will set it to 'ready' or 'failed'.
+    doc.status = DocumentStatus.processing
     db.commit()
     db.refresh(doc)
 
+    arq_pool = request.app.state.arq_pool
+    await arq_pool.enqueue_job("process_document", doc.id)
+    logger.info(f"Enqueued process_document for document_id={doc.id}")
+
     return UploadResponse(
-        message="File uploaded successfully.",
+        message="File uploaded. Processing in background.",
         document=DocumentResponse.model_validate(doc),
     )
 
@@ -162,7 +170,7 @@ def list_documents(
         db.query(Document)
         .filter(
             Document.user_id == current_user.id,
-            Document.status == DocumentStatus.ready,
+            Document.status.in_([DocumentStatus.ready, DocumentStatus.processing]),
         )
         .order_by(Document.created_at.desc())
         .all()
@@ -241,3 +249,42 @@ def delete_document(
 
     db.delete(doc)
     db.commit()
+
+@router.get("/{document_id}/summary", response_model=DocumentSummaryResponse)
+def get_document_summary(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentSummaryResponse:
+    """
+    Return the cached AI summary for a ready document.
+    Returns 404 if the document doesn't exist or the summary hasn't been
+    generated yet (document still processing, or summarization failed).
+    """
+    doc = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if not doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    summary = (
+        db.query(DocumentSummary)
+        .filter(DocumentSummary.document_id == document_id)
+        .first()
+    )
+    if not summary:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Summary not available yet.",
+        )
+
+    return DocumentSummaryResponse.model_validate(summary)
