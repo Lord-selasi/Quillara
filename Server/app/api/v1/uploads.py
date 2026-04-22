@@ -17,7 +17,14 @@ from app.db.session import get_db
 from app.models.document import Document, DocumentStatus
 from app.models.user import User
 from app.models.summary import DocumentSummary
-from app.schemas.document import DocumentDetailResponse, DocumentResponse, DocumentSummaryResponse, UploadResponse
+from app.models.section import DocumentSection
+from app.schemas.document import (
+    DocumentDetailResponse,
+    DocumentResponse,
+    DocumentSectionResponse,
+    DocumentSummaryResponse,
+    UploadResponse,
+)
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -165,12 +172,16 @@ def list_documents(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[DocumentResponse]:
-    """Return all ready documents for the authenticated user, newest first."""
+    """Return all non-pending documents for the authenticated user, newest first."""
     docs = (
         db.query(Document)
         .filter(
             Document.user_id == current_user.id,
-            Document.status.in_([DocumentStatus.ready, DocumentStatus.processing]),
+            Document.status.in_([
+                DocumentStatus.ready,
+                DocumentStatus.processing,
+                DocumentStatus.failed,
+            ]),
         )
         .order_by(Document.created_at.desc())
         .all()
@@ -288,3 +299,39 @@ def get_document_summary(
         )
 
     return DocumentSummaryResponse.model_validate(summary)
+
+
+@router.get("/{document_id}/sections", response_model=List[DocumentSectionResponse])
+def get_document_sections(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> List[DocumentSectionResponse]:
+    """
+    Return all chapter/section summaries for a ready document, ordered by position.
+
+    Each section includes the AI-generated summary. If summarization failed for a
+    specific section, that section's summary field will be null.
+    """
+    doc = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if not doc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found.",
+        )
+
+    sections = (
+        db.query(DocumentSection)
+        .filter(DocumentSection.document_id == document_id)
+        .order_by(DocumentSection.section_index)
+        .all()
+    )
+    return [DocumentSectionResponse.model_validate(s) for s in sections]
