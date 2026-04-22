@@ -1,13 +1,104 @@
-import { useRef, useState, DragEvent, ChangeEvent } from 'react'
-import { useDocuments, useUploadDocument, useDeleteDocument, useDocumentDetail, useDocumentSummary } from '@/hooks/useUploads'
+import { useRef, useState, useEffect, DragEvent, ChangeEvent } from 'react'
+import {
+  useDocuments,
+  useUploadDocument,
+  useDeleteDocument,
+  useDocumentDetail,
+  useDocumentSections,
+} from '@/hooks/useUploads'
 import { useCurrentUser } from '@/hooks/useAuth'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import type { Document, DocumentStatus } from '@/types/document'
 
-const ACCEPTED_TYPES = ['application/pdf', 'text/plain', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+const ACCEPTED_TYPES = [
+  'application/pdf',
+  'text/plain',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+]
 const ACCEPTED_EXTENSIONS = ['.pdf', '.txt', '.docx']
 const MAX_SIZE_BYTES = 25 * 1024 * 1024
+
+type CitationStyle = 'APA' | 'MLA' | 'Chicago' | 'Harvard' | 'IEEE' | 'Vancouver'
+type ThesisType = 'PhD' | "Master's" | "Bachelor's"
+
+interface CitationMeta {
+  author: string
+  title: string
+  year: string
+  institution: string
+  thesisType: ThesisType
+  url: string
+}
+
+const CITATION_STYLES: CitationStyle[] = ['APA', 'MLA', 'Chicago', 'Harvard', 'IEEE', 'Vancouver']
+const THESIS_TYPES: ThesisType[] = ['PhD', "Master's", "Bachelor's"]
+
+const THESIS_LABELS: Record<ThesisType, Record<string, string>> = {
+  PhD: {
+    apa: 'Doctoral dissertation',
+    mla: 'PhD diss.',
+    chicago: 'PhD diss.',
+    harvard: 'PhD thesis',
+    ieee: 'Ph.D. dissertation',
+    vancouver: 'dissertation',
+  },
+  "Master's": {
+    apa: "Master's thesis",
+    mla: "Master's thesis",
+    chicago: "Master's thesis",
+    harvard: "Master's thesis",
+    ieee: "Master's thesis",
+    vancouver: 'thesis',
+  },
+  "Bachelor's": {
+    apa: 'Undergraduate thesis',
+    mla: 'Undergraduate thesis',
+    chicago: 'Undergraduate thesis',
+    harvard: 'Undergraduate thesis',
+    ieee: 'Undergraduate thesis',
+    vancouver: 'thesis',
+  },
+}
+
+function formatCitation(meta: CitationMeta, style: CitationStyle): string {
+  const { author, title, year, institution, thesisType, url } = meta
+  if (!author.trim() || !title.trim() || !year.trim() || !institution.trim()) return ''
+
+  const parts = author.trim().split(/\s+/)
+  const lastName = parts[parts.length - 1]
+  const firstNames = parts.slice(0, -1).join(' ')
+  const initials = firstNames
+    ? firstNames
+        .split(/\s+/)
+        .map((n) => n[0] + '.')
+        .join(' ')
+    : ''
+  const initialsCompact = firstNames
+    ? firstNames
+        .split(/\s+/)
+        .map((n) => n[0])
+        .join('')
+    : ''
+
+  const label = THESIS_LABELS[thesisType]
+  const urlPart = url.trim() ? ` ${url.trim()}` : ''
+
+  switch (style) {
+    case 'APA':
+      return `${lastName}${initials ? `, ${initials}` : ''} (${year}). ${title} [${label.apa}, ${institution}].${urlPart}`
+    case 'MLA':
+      return `${lastName}${firstNames ? `, ${firstNames}` : ''}. "${title}." ${label.mla}, ${institution}, ${year}.`
+    case 'Chicago':
+      return `${lastName}${firstNames ? `, ${firstNames}` : ''}. "${title}." ${label.chicago}, ${institution}, ${year}.`
+    case 'Harvard':
+      return `${lastName}${initials ? `, ${initials}` : ''} (${year}) ${title}. ${label.harvard}. ${institution}.`
+    case 'IEEE':
+      return `${initials ? `${initials} ` : ''}${lastName}, "${title}," ${label.ieee}, ${institution}, ${year}.`
+    case 'Vancouver':
+      return `${lastName}${initialsCompact ? ` ${initialsCompact}` : ''}. ${title} [${label.vancouver}]. ${institution}; ${year}.`
+  }
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -17,7 +108,9 @@ function formatBytes(bytes: number): string {
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', {
-    day: 'numeric', month: 'short', year: 'numeric',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   })
 }
 
@@ -28,52 +121,315 @@ function mimeLabel(mime: string): string {
   return mime
 }
 
-function StatusBadge({ status, failureReason }: { status: DocumentStatus; failureReason: string | null }) {
-  if (status === 'ready') {
+function validateFile(file: File): string | null {
+  if (!ACCEPTED_TYPES.includes(file.type)) return 'Unsupported type. Accepted: PDF, TXT, DOCX.'
+  if (file.size > MAX_SIZE_BYTES) return 'File too large. Maximum size is 25 MB.'
+  return null
+}
+
+function StatusBadge({ status }: { status: DocumentStatus }) {
+  if (status === 'ready')
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700">
         <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
         Ready
       </span>
     )
-  }
-  if (status === 'processing' || status === 'pending') {
+  if (status === 'failed')
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">
-        <svg className="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        Processing
-      </span>
-    )
-  }
-  if (status === 'failed') {
-    return (
-      <span
-        className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600 cursor-default"
-        title={failureReason ?? 'Processing failed'}
-      >
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-600">
         <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
         Failed
       </span>
     )
-  }
-  return null
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">
+      <svg className="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24">
+        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+        <path
+          className="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        />
+      </svg>
+      Processing
+    </span>
+  )
 }
 
-// Validates the file client-side before sending to avoid a round-trip
-function validateFile(file: File): string | null {
-  if (!ACCEPTED_TYPES.includes(file.type)) {
-    return `Unsupported file type. Accepted: PDF, TXT, DOCX.`
+function ChaptersTab({ doc }: { doc: Document }) {
+  const [chapterIndex, setChapterIndex] = useState(0)
+  const isReady = doc.status === 'ready'
+  const { data: sections, isFetching } = useDocumentSections(doc.id, isReady)
+
+  if (!isReady) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <svg
+          className="mb-3 h-6 w-6 animate-spin text-indigo-400"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          />
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+          />
+        </svg>
+        <p className="text-sm text-gray-400">Processing document…</p>
+        <p className="mt-1 text-xs text-gray-300">Chapters appear once processing completes.</p>
+      </div>
+    )
   }
-  if (file.size > MAX_SIZE_BYTES) {
-    return `File too large. Maximum size is 25 MB.`
+
+  if (isFetching) {
+    return <div className="py-12 text-center text-sm text-gray-400">Loading chapters…</div>
   }
-  return null
+
+  if (!sections || sections.length === 0) {
+    return (
+      <div className="py-12 text-center text-sm text-gray-400">
+        No chapters found for this document.
+      </div>
+    )
+  }
+
+  const total = sections.length
+  const current = sections[chapterIndex]
+
+  return (
+    <div>
+      <div className="mb-6 flex items-center justify-between">
+        <button
+          onClick={() => setChapterIndex((i) => Math.max(0, i - 1))}
+          disabled={chapterIndex === 0}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-indigo-300 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-30"
+          aria-label="Previous chapter"
+        >
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <span className="text-xs font-medium text-gray-400">
+          Chapter {chapterIndex + 1} of {total}
+        </span>
+        <button
+          onClick={() => setChapterIndex((i) => Math.min(total - 1, i + 1))}
+          disabled={chapterIndex === total - 1}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-indigo-300 hover:text-indigo-600 disabled:cursor-not-allowed disabled:opacity-30"
+          aria-label="Next chapter"
+        >
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+
+      {current.title && (
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">
+          {current.title}
+        </p>
+      )}
+      {current.summary ? (
+        <p className="text-sm leading-relaxed text-gray-700">{current.summary}</p>
+      ) : (
+        <p className="text-sm italic text-gray-400">Summary not available for this chapter.</p>
+      )}
+    </div>
+  )
 }
 
-function DownloadButton({ doc }: { doc: Document }) {
+function CitationTab({ doc }: { doc: Document }) {
+  const [style, setStyle] = useState<CitationStyle>('APA')
+  const [copied, setCopied] = useState(false)
+  const [meta, setMeta] = useState<CitationMeta>({
+    author: '',
+    title: doc.original_filename.replace(/\.[^/.]+$/, ''),
+    year: String(new Date().getFullYear()),
+    institution: '',
+    thesisType: 'PhD',
+    url: '',
+  })
+
+  function update<K extends keyof CitationMeta>(field: K) {
+    return (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      setMeta((prev) => ({ ...prev, [field]: e.target.value as CitationMeta[K] }))
+    }
+  }
+
+  const citation = formatCitation(meta, style)
+
+  async function handleCopy() {
+    if (!citation) return
+    await navigator.clipboard.writeText(citation)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+          Citation style
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {CITATION_STYLES.map((s) => (
+            <button
+              key={s}
+              onClick={() => setStyle(s)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                style === s
+                  ? 'bg-indigo-600 text-white'
+                  : 'border border-gray-200 text-gray-600 hover:border-indigo-300 hover:text-indigo-600'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="col-span-2">
+          <label className="mb-1 block text-xs font-medium text-gray-500">Author name</label>
+          <input
+            value={meta.author}
+            onChange={update('author')}
+            placeholder="e.g. Jane Smith"
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          />
+        </div>
+        <div className="col-span-2">
+          <label className="mb-1 block text-xs font-medium text-gray-500">Title</label>
+          <input
+            value={meta.title}
+            onChange={update('title')}
+            placeholder="Paper title"
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Year</label>
+          <input
+            value={meta.year}
+            onChange={update('year')}
+            placeholder="2024"
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Thesis type</label>
+          <select
+            value={meta.thesisType}
+            onChange={update('thesisType')}
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          >
+            {THESIS_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="col-span-2">
+          <label className="mb-1 block text-xs font-medium text-gray-500">Institution</label>
+          <input
+            value={meta.institution}
+            onChange={update('institution')}
+            placeholder="e.g. University of Oxford"
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          />
+        </div>
+        <div className="col-span-2">
+          <label className="mb-1 block text-xs font-medium text-gray-500">URL (optional)</label>
+          <input
+            value={meta.url}
+            onChange={update('url')}
+            placeholder="https://…"
+            className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+          />
+        </div>
+      </div>
+
+      <div>
+        {citation ? (
+          <>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                {style} citation
+              </p>
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50"
+              >
+                {copied ? (
+                  <>
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      className="h-3.5 w-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      />
+                    </svg>
+                    Copy
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3 font-mono text-sm leading-relaxed text-gray-700">
+              {citation}
+            </div>
+          </>
+        ) : (
+          <div className="rounded-lg border border-gray-100 bg-gray-50 px-4 py-3 text-center text-sm text-gray-400">
+            Fill in author, title, year, and institution to generate a citation.
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function OpenButton({ doc }: { doc: Document }) {
   const { refetch, isFetching } = useDocumentDetail(doc.id)
 
   async function handleOpen() {
@@ -84,92 +440,120 @@ function DownloadButton({ doc }: { doc: Document }) {
   }
 
   return (
-    <Button variant="secondary" loading={isFetching} onClick={handleOpen} className="text-xs px-3 py-1.5">
+    <button
+      onClick={handleOpen}
+      disabled={isFetching}
+      className="flex items-center gap-1 text-xs text-indigo-500 transition hover:text-indigo-700 disabled:opacity-50"
+    >
+      {isFetching ? (
+        <svg className="h-3.5 w-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          />
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+          />
+        </svg>
+      ) : (
+        <svg
+          className="h-3.5 w-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+          />
+        </svg>
+      )}
       Open
-    </Button>
+    </button>
   )
 }
 
-function DocumentRow({ doc }: { doc: Document }) {
+function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void }) {
+  const [activeTab, setActiveTab] = useState<'chapters' | 'cite'>('chapters')
   const deleteDoc = useDeleteDocument()
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const [showSummary, setShowSummary] = useState(false)
-  const isReady = doc.status === 'ready'
 
-  const { data: summaryData, isFetching: summaryLoading } = useDocumentSummary(
-    doc.id,
-    isReady && showSummary,
-  )
+  function handleDelete() {
+    deleteDoc.mutate(doc.id, { onSuccess: onDelete })
+  }
 
   return (
-    <>
-      <tr className="border-t border-gray-100 hover:bg-gray-50">
-        <td className="py-3 px-4 text-sm text-gray-900 max-w-xs truncate" title={doc.original_filename}>
-          {doc.original_filename}
-        </td>
-        <td className="py-3 px-4 text-sm text-gray-500">
-          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium">
-            {mimeLabel(doc.mime_type)}
-          </span>
-        </td>
-        <td className="py-3 px-4 text-sm text-gray-500">{formatBytes(doc.size_bytes)}</td>
-        <td className="py-3 px-4 text-sm text-gray-500">{formatDate(doc.created_at)}</td>
-        <td className="py-3 px-4">
-          <StatusBadge status={doc.status} failureReason={doc.failure_reason} />
-        </td>
-        <td className="py-3 px-4">
-          <div className="flex items-center gap-2">
-            {isReady && (
-              <button
-                onClick={() => setShowSummary((v) => !v)}
-                className="text-xs text-indigo-500 hover:text-indigo-700"
-              >
-                {showSummary ? 'Hide summary' : 'Summary'}
-              </button>
-            )}
-            {isReady && <DownloadButton doc={doc} />}
-            {confirmDelete ? (
-              <>
-                <Button
-                  variant="danger"
-                  loading={deleteDoc.isPending}
-                  onClick={() => deleteDoc.mutate(doc.id)}
-                  className="text-xs px-3 py-1.5"
-                >
-                  Confirm
-                </Button>
-                <button
-                  onClick={() => setConfirmDelete(false)}
-                  className="text-xs text-gray-500 hover:text-gray-700"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <button
-                onClick={() => setConfirmDelete(true)}
-                className="text-xs text-red-500 hover:text-red-700"
-              >
-                Delete
-              </button>
-            )}
+    <div className="flex flex-col">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-gray-900" title={doc.original_filename}>
+            {doc.original_filename}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <StatusBadge status={doc.status} />
+            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+              {mimeLabel(doc.mime_type)}
+            </span>
+            <span className="text-xs text-gray-400">{formatBytes(doc.size_bytes)}</span>
+            <span className="text-xs text-gray-400">{formatDate(doc.created_at)}</span>
           </div>
-        </td>
-      </tr>
-      {showSummary && isReady && (
-        <tr className="border-t border-gray-100 bg-indigo-50">
-          <td colSpan={6} className="px-4 py-3">
-            {summaryLoading ? (
-              <p className="text-xs text-gray-400">Loading summary...</p>
-            ) : summaryData ? (
-              <p className="text-sm text-gray-700 leading-relaxed">{summaryData.summary}</p>
-            ) : (
-              <p className="text-xs text-gray-400">Summary not available.</p>
-            )}
-          </td>
-        </tr>
-      )}
-    </>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          {doc.status === 'ready' && <OpenButton doc={doc} />}
+          {confirmDelete ? (
+            <>
+              <Button
+                variant="danger"
+                loading={deleteDoc.isPending}
+                onClick={handleDelete}
+                className="px-2.5 py-1 text-xs"
+              >
+                Confirm
+              </Button>
+              <button
+                onClick={() => setConfirmDelete(false)}
+                className="text-xs text-gray-400 hover:text-gray-600"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => setConfirmDelete(true)}
+              className="text-xs text-red-400 hover:text-red-600"
+            >
+              Delete
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="mb-5 flex border-b border-gray-200">
+        {(['chapters', 'cite'] as const).map((tab) => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize transition ${
+              activeTab === tab
+                ? 'border-indigo-600 text-indigo-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700'
+            }`}
+          >
+            {tab === 'chapters' ? 'Chapters' : 'Cite'}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'chapters' ? <ChaptersTab doc={doc} /> : <CitationTab doc={doc} />}
+    </div>
   )
 }
 
@@ -181,13 +565,28 @@ export default function Uploads() {
   const inputRef = useRef<HTMLInputElement>(null)
   const [dragOver, setDragOver] = useState(false)
   const [clientError, setClientError] = useState('')
+  const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const uploadLimit = user?.is_premium ? 50 : 5
-  // Quota is enforced server-side on 'ready' docs only.
-  // Count ready+processing here so the bar reflects in-flight uploads too.
-  const activeCount = documents.filter((d) => d.status === 'ready' || d.status === 'processing').length
+  const activeCount = documents.filter(
+    (d) => d.status === 'ready' || d.status === 'processing',
+  ).length
   const readyCount = documents.filter((d) => d.status === 'ready').length
   const atQuota = readyCount >= uploadLimit
+
+  const selectedDoc = documents.find((d) => d.id === selectedId) ?? null
+
+  useEffect(() => {
+    if (selectedId === null && documents.length > 0) {
+      setSelectedId(documents[0].id)
+    }
+  }, [documents, selectedId])
+
+  useEffect(() => {
+    if (selectedId !== null && !documents.find((d) => d.id === selectedId)) {
+      setSelectedId(documents[0]?.id ?? null)
+    }
+  }, [documents, selectedId])
 
   function handleFiles(files: FileList | null) {
     setClientError('')
@@ -212,11 +611,6 @@ export default function Uploads() {
     handleFiles(e.dataTransfer.files)
   }
 
-  function onDragOver(e: DragEvent<HTMLDivElement>) {
-    e.preventDefault()
-    setDragOver(true)
-  }
-
   function apiErrorMessage(): string {
     const err = uploadDoc.error as any
     if (!err) return ''
@@ -230,117 +624,178 @@ export default function Uploads() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">My Documents</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            {activeCount} / {uploadLimit} documents used
-          </p>
-        </div>
-      </div>
-
-      {/* Quota bar */}
       <div className="mb-6">
-        <div className="h-1.5 w-full rounded-full bg-gray-100">
-          <div
-            className={`h-1.5 rounded-full transition-all ${atQuota ? 'bg-red-500' : 'bg-indigo-500'}`}
-            style={{ width: `${Math.min((activeCount / uploadLimit) * 100, 100)}%` }}
-          />
-        </div>
+        <h1 className="text-2xl font-bold text-gray-900">My Papers</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Upload thesis papers, browse per-chapter summaries, and generate citations.
+        </p>
       </div>
 
-      {/* Upload zone */}
-      <div
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        onDragLeave={() => setDragOver(false)}
-        onClick={() => !atQuota && inputRef.current?.click()}
-        className={`mb-6 flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 transition
-          ${atQuota
-            ? 'border-gray-200 bg-gray-50 cursor-not-allowed'
-            : dragOver
-              ? 'border-indigo-400 bg-indigo-50 cursor-copy'
-              : 'border-gray-300 bg-white hover:border-indigo-400 hover:bg-indigo-50 cursor-pointer'
-          }`}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          accept={ACCEPTED_EXTENSIONS.join(',')}
-          className="hidden"
-          onChange={onInputChange}
-          disabled={atQuota}
-        />
-        <div className="mb-3 text-4xl text-gray-300">
-          {uploadDoc.isPending ? (
-            <svg className="animate-spin h-10 w-10 text-indigo-500" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
+      <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
+        {/* Left panel */}
+        <div className="w-full shrink-0 space-y-4 lg:w-80 xl:w-96">
+          {/* Upload zone */}
+          <div
+            onDrop={onDrop}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragOver(true)
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onClick={() => !atQuota && inputRef.current?.click()}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-6 transition ${
+              atQuota
+                ? 'cursor-not-allowed border-gray-200 bg-gray-50'
+                : dragOver
+                  ? 'cursor-copy border-indigo-400 bg-indigo-50'
+                  : 'cursor-pointer border-gray-300 bg-white hover:border-indigo-400 hover:bg-indigo-50'
+            }`}
+          >
+            <input
+              ref={inputRef}
+              type="file"
+              accept={ACCEPTED_EXTENSIONS.join(',')}
+              className="hidden"
+              onChange={onInputChange}
+              disabled={atQuota}
+            />
+            {uploadDoc.isPending ? (
+              <svg
+                className="h-6 w-6 animate-spin text-indigo-500"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                />
+              </svg>
+            ) : (
+              <svg
+                className="h-6 w-6 text-gray-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"
+                />
+              </svg>
+            )}
+            <p className="mt-2 text-xs font-medium text-gray-700">
+              {uploadDoc.isPending
+                ? 'Uploading…'
+                : atQuota
+                  ? `Quota reached (${uploadLimit})`
+                  : 'Drop file or click to browse'}
+            </p>
+            <p className="mt-0.5 text-xs text-gray-400">PDF, DOCX, TXT — 25 MB max</p>
+          </div>
+
+          {/* Quota bar */}
+          <div>
+            <div className="mb-1 flex justify-between text-xs text-gray-400">
+              <span>
+                {activeCount} of {uploadLimit} used
+              </span>
+              {!user?.is_premium && <span className="text-indigo-500">Free plan</span>}
+            </div>
+            <div className="h-1 w-full rounded-full bg-gray-100">
+              <div
+                className={`h-1 rounded-full transition-all ${atQuota ? 'bg-red-400' : 'bg-indigo-500'}`}
+                style={{ width: `${Math.min((activeCount / uploadLimit) * 100, 100)}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Alerts */}
+          {(clientError || apiErrorMessage()) && (
+            <Alert message={clientError || apiErrorMessage()} type="error" />
+          )}
+          {uploadDoc.isSuccess && uploadMessage && (
+            <Alert message={uploadMessage} type={uploadAlertType} />
+          )}
+          {isError && (
+            <Alert message="Failed to load documents. Please refresh." type="error" />
+          )}
+
+          {/* Document list */}
+          {isLoading ? (
+            <div className="py-8 text-center text-sm text-gray-400">Loading…</div>
+          ) : documents.length === 0 ? (
+            <div className="py-8 text-center text-sm text-gray-400">
+              No papers yet. Upload one above.
+            </div>
           ) : (
-            <svg className="h-10 w-10" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-            </svg>
+            <div className="space-y-2">
+              {documents.map((doc) => (
+                <button
+                  key={doc.id}
+                  onClick={() => setSelectedId(doc.id)}
+                  className={`w-full rounded-xl border p-3 text-left transition ${
+                    selectedId === doc.id
+                      ? 'border-indigo-200 bg-indigo-50 shadow-sm'
+                      : 'border-gray-200 bg-white hover:border-indigo-200 hover:bg-gray-50'
+                  }`}
+                >
+                  <p
+                    className="truncate text-sm font-medium text-gray-900"
+                    title={doc.original_filename}
+                  >
+                    {doc.original_filename}
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <StatusBadge status={doc.status} />
+                    <span className="text-xs text-gray-400">{formatDate(doc.created_at)}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
           )}
         </div>
-        {atQuota ? (
-          <p className="text-sm text-gray-400">
-            Upload quota reached ({uploadLimit} documents).{' '}
-            {!user?.is_premium && <span className="text-indigo-500">Upgrade for more.</span>}
-          </p>
-        ) : (
-          <>
-            <p className="text-sm font-medium text-gray-700">
-              {uploadDoc.isPending ? 'Uploading...' : 'Drop a file here or click to browse'}
-            </p>
-            <p className="mt-1 text-xs text-gray-400">PDF, TXT, DOCX — max 25 MB</p>
-          </>
-        )}
+
+        {/* Right panel */}
+        <div className="min-w-0 flex-1">
+          {selectedDoc ? (
+            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+              <DocumentDetail
+                key={selectedDoc.id}
+                doc={selectedDoc}
+                onDelete={() => setSelectedId(null)}
+              />
+            </div>
+          ) : (
+            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 text-center">
+              <svg
+                className="mb-3 h-8 w-8 text-gray-200"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
+                />
+              </svg>
+              <p className="text-sm text-gray-400">Select a paper to view chapters and citations.</p>
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Feedback */}
-      {(clientError || apiErrorMessage()) && (
-        <div className="mb-4">
-          <Alert message={clientError || apiErrorMessage()} type="error" />
-        </div>
-      )}
-      {uploadDoc.isSuccess && uploadMessage && (
-        <div className="mb-4">
-          <Alert message={uploadMessage} type={uploadAlertType} />
-        </div>
-      )}
-
-      {/* Document list */}
-      {isError && (
-        <Alert message="Failed to load documents. Please refresh." type="error" />
-      )}
-      {isLoading ? (
-        <div className="py-12 text-center text-sm text-gray-400">Loading...</div>
-      ) : documents.length === 0 ? (
-        <div className="py-12 text-center text-sm text-gray-400">
-          No documents yet. Upload one above.
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-          <table className="w-full">
-            <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-              <tr>
-                <th className="py-3 px-4">Name</th>
-                <th className="py-3 px-4">Type</th>
-                <th className="py-3 px-4">Size</th>
-                <th className="py-3 px-4">Uploaded</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {documents.map((doc) => (
-                <DocumentRow key={doc.id} doc={doc} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   )
 }
