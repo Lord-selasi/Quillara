@@ -21,6 +21,16 @@ export interface DocumentSummary {
   created_at: string
 }
 
+export interface DocumentSection {
+  id: number
+  document_id: number
+  section_index: number
+  title: string
+  summary: string | null
+  model: string | null
+  created_at: string
+}
+
 export interface UploadResponse {
   message: string
   document: Document

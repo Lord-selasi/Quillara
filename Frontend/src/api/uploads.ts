@@ -1,5 +1,5 @@
 import api from './axios'
-import type { Document, DocumentDetail, DocumentSummary, UploadResponse } from '@/types/document'
+import type { Document, DocumentDetail, DocumentSection, DocumentSummary, UploadResponse } from '@/types/document'
 
 export const uploadsApi = {
   async upload(file: File): Promise<UploadResponse> {
@@ -27,6 +27,11 @@ export const uploadsApi = {
 
   async getSummary(id: number): Promise<DocumentSummary> {
     const res = await api.get<DocumentSummary>(`/uploads/${id}/summary`)
+    return res.data
+  },
+
+  async getSections(id: number): Promise<DocumentSection[]> {
+    const res = await api.get<DocumentSection[]>(`/uploads/${id}/sections`)
     return res.data
   },
 }

@@ -58,3 +58,12 @@ export function useDocumentSummary(id: number, enabled: boolean) {
     staleTime: Infinity,
   })
 }
+
+export function useDocumentSections(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, id, 'sections'],
+    queryFn: () => uploadsApi.getSections(id),
+    enabled,
+    staleTime: Infinity,
+  })
+}
