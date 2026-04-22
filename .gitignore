@@ -31,3 +31,6 @@ test_studyaid.db
 
 # MkDocs build output
 site/
+
+# Claude Code instructions
+CLAUDE.md
