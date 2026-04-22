@@ -28,3 +28,6 @@ Thumbs.db
 htmlcov/
 .coverage
 test_studyaid.db
+
+# MkDocs build output
+site/
