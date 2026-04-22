@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import ProtectedRoute from '@/components/layout/ProtectedRoute'
 import Landing from '@/pages/Landing'
@@ -10,6 +10,14 @@ import Settings from '@/pages/Settings'
 import Admin from '@/pages/Admin'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
+import { useCurrentUser } from '@/hooks/useAuth'
+
+function AdminRoute() {
+  const { data: user, isLoading } = useCurrentUser()
+  if (isLoading) return null
+  if (!user?.is_admin) return <Navigate to="/dashboard" replace />
+  return <Outlet />
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,7 +45,9 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/uploads" element={<Uploads />} />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/admin" element={<Admin />} />
+            <Route element={<AdminRoute />}>
+              <Route path="/admin" element={<Admin />} />
+            </Route>
           </Route>
 
           {/* Fallback */}

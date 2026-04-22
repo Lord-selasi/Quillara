@@ -4,6 +4,7 @@ export interface User {
   username: string
   is_active: boolean
   is_premium: boolean
+  is_admin: boolean
   created_at: string
 }
 

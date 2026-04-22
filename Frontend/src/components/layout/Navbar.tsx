@@ -25,12 +25,14 @@ export default function Navbar() {
                     </span>
                   )}
                 </span>
-                <Link
-                  to="/admin"
-                  className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                >
-                  Monitor
-                </Link>
+                {user.is_admin && (
+                  <Link
+                    to="/admin"
+                    className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+                  >
+                    Monitor
+                  </Link>
+                )}
                 <Link
                   to="/settings"
                   className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
