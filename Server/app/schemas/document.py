@@ -32,6 +32,18 @@ class DocumentSummaryResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class DocumentSectionResponse(BaseModel):
+    id: int
+    document_id: int
+    section_index: int
+    title: str
+    summary: Optional[str]
+    model: Optional[str]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class UploadResponse(BaseModel):
     message: str
     document: DocumentResponse
