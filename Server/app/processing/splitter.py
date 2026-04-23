@@ -36,7 +36,7 @@ _MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 _HEADING_RE = re.compile(
     r"^(?:"
     r"chapter\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|[ivxlcdmIVXLCDM]+)\b"
-    r"|(?:\d+\.(?:\d+\.?)*)\s+[A-Za-z]"
+    r"|(?:\d+\.(?:\d+\.?)*|\d+)\s+(?-i:[A-Z])\w*"
     r"|abstract"
     r"|introduction"
     r"|conclusion(?:s)?"
@@ -171,6 +171,24 @@ def _split_pdf_by_fontsize(raw: bytes) -> list[Section]:
 
     body_size = size_counts.most_common(1)[0][0]
     heading_threshold = body_size * 1.3
+
+    # Some typesetters (e.g. ACM two-column) place the section number ("3.1")
+    # and its title ("KDE Review in 1D Space") on separate consecutive bold lines.
+    # Merge them so the heading regex can match the combined string.
+    _SEC_NUM_RE = re.compile(r"^\d+\.?(?:\d+\.?)*$")
+    merged: list[tuple[float, bool, str]] = []
+    i = 0
+    while i < len(all_lines):
+        avg, is_bold, text = all_lines[i]
+        if (is_bold and _SEC_NUM_RE.match(text)
+                and i + 1 < len(all_lines) and all_lines[i + 1][1]):
+            next_avg, _, next_text = all_lines[i + 1]
+            merged.append((max(avg, next_avg), True, f"{text} {next_text}"))
+            i += 2
+            continue
+        merged.append((avg, is_bold, text))
+        i += 1
+    all_lines = merged
 
     current_title = ""
     current_lines: list[str] = []
