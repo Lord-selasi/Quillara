@@ -16,6 +16,7 @@ truncated reason string. Section summarization failures are non-fatal —
 the section is stored with summary=None and processing continues.
 """
 import logging
+import re
 from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
@@ -74,6 +75,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
             _fail(db, doc, "Document contained no usable text after cleaning.")
             return
 
+        sections = _drop_back_matter(sections)
         logger.info(f"document_id={document_id}: {len(sections)} section(s) detected")
 
         # --- 4. Chunk + embed the full document ---
@@ -137,6 +139,17 @@ async def process_document(ctx: dict, document_id: int) -> None:
         raise
     finally:
         db.close()
+
+
+_BACK_MATTER_RE = re.compile(
+    r"^(references|bibliography|works\s+cited|reference\s+list)\s*$",
+    re.IGNORECASE,
+)
+
+
+def _drop_back_matter(sections):
+    """Remove references/bibliography sections — citation lists add no value to summaries."""
+    return [s for s in sections if not _BACK_MATTER_RE.match(s.title.strip())]
 
 
 def _fail(db: Session, doc: Document, reason: str) -> None:
