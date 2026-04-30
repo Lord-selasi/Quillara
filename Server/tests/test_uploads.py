@@ -300,8 +300,9 @@ class TestListDocuments:
         filenames = [d["original_filename"] for d in res.json()]
         assert "private.pdf" not in filenames
 
-    def test_list_excludes_failed_documents(self, upload_user):
-        """Documents that failed to store must not appear in the listing."""
+    def test_list_includes_failed_documents_with_failed_status(self, upload_user):
+        """Documents that failed to store are returned with status=failed so the
+        frontend can display a meaningful error to the user."""
         c, h = upload_user["client"], upload_user["headers"]
         with (
             patch("app.api.v1.uploads.validate_and_scan", return_value="application/pdf"),
@@ -312,8 +313,9 @@ class TestListDocuments:
 
         res = c.get(URL, headers=h)
         assert res.status_code == 200
-        filenames = [d["original_filename"] for d in res.json()]
-        assert "failed.pdf" not in filenames
+        docs = {d["original_filename"]: d for d in res.json()}
+        assert "failed.pdf" in docs
+        assert docs["failed.pdf"]["status"] == "failed"
 
     def test_list_response_shape(self, upload_user):
         c, h = upload_user["client"], upload_user["headers"]

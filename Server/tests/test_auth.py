@@ -207,12 +207,35 @@ class TestChangePassword:
 
 
 class TestAdminMetrics:
+    def _admin_headers(self, client) -> dict:
+        """Register a user, promote to admin, return auth headers."""
+        data = unique_user()
+        client.post("/api/v1/auth/register", json=data)
+        db = TestingSessionLocal()
+        try:
+            user = db.query(User).filter(User.email == data["email"]).first()
+            user.is_admin = True
+            db.commit()
+        finally:
+            db.close()
+        res = client.post(
+            "/api/v1/auth/login",
+            data={"username": data["username"], "password": data["password"]},
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
     def test_metrics_requires_auth(self, client):
         res = client.get("/api/v1/admin/metrics")
         assert res.status_code == 401
 
-    def test_metrics_returns_expected_shape(self, client, auth_headers):
+    def test_metrics_requires_admin(self, client, auth_headers):
         res = client.get("/api/v1/admin/metrics", headers=auth_headers)
+        assert res.status_code == 403
+
+    def test_metrics_returns_expected_shape(self, client):
+        headers = self._admin_headers(client)
+        res = client.get("/api/v1/admin/metrics", headers=headers)
         assert res.status_code == 200
         body = res.json()
         assert "total_requests" in body
