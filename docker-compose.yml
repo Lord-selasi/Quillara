@@ -1,0 +1,88 @@
+services:
+
+  # ── Backend API ──────────────────────────────────────────────────────────────
+  api:
+    build: ./Server
+    ports:
+      - "8000:8000"
+    env_file: ./Server/.env
+    environment:
+      DATABASE_URL: postgresql://studyaid:studyaid@postgres:5432/studyaid
+      REDIS_URL: redis://redis:6379/0
+      CLAMAV_HOST: clamd
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      clamd:
+        condition: service_started
+    volumes:
+      - ./Server:/app
+      - /app/.venv
+      - /app/.cache
+
+  # ── ARQ Background Worker ────────────────────────────────────────────────────
+  worker:
+    build: ./Server
+    env_file: ./Server/.env
+    environment:
+      DATABASE_URL: postgresql://studyaid:studyaid@postgres:5432/studyaid
+      REDIS_URL: redis://redis:6379/0
+      CLAMAV_HOST: clamd
+    command: python -m arq app.worker.WorkerSettings
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./Server:/app
+      - /app/.venv
+      - /app/.cache
+
+  # ── Frontend ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+
+  # ── PostgreSQL + pgvector ─────────────────────────────────────────────────────
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: studyaid
+      POSTGRES_USER: studyaid
+      POSTGRES_PASSWORD: studyaid
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studyaid"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ─────────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # ── ClamAV antivirus daemon ───────────────────────────────────────────────────
+  clamd:
+    image: clamav/clamav:latest
+    ports:
+      - "3310:3310"
+
+volumes:
+  postgres_data:
