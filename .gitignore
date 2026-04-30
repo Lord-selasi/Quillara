@@ -32,5 +32,8 @@ test_studyaid.db
 # MkDocs build output
 site/
 
+# Docker local overrides
+docker-compose.override.yml
+
 # Claude Code instructions
 CLAUDE.md
