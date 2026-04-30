@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Test ──────────────────────────────────────────────────────────────────────
+  test:
+    name: Run test suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: Server/requirements.txt
+
+      - name: Install system dependencies
+        run: sudo apt-get install -y libmagic1
+
+      - name: Install Python dependencies
+        run: pip install -r Server/requirements.txt
+        working-directory: .
+
+      - name: Run tests
+        run: pytest tests/ -v
+        working-directory: Server
+
+  # ── Deploy to Railway ─────────────────────────────────────────────────────────
+  # Runs only on pushes to main after tests pass.
+  #
+  # Setup required (one-time):
+  #   1. Go to railway.app → your project → Settings → Tokens → create a token
+  #   2. Add it as a GitHub secret: Settings → Secrets → RAILWAY_TOKEN
+  #   3. Find your service IDs in Railway dashboard and add:
+  #      RAILWAY_SERVICE_API_ID and RAILWAY_SERVICE_WORKER_ID as secrets
+  deploy:
+    name: Deploy to Railway
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Deploy API service
+        run: railway up --service ${{ secrets.RAILWAY_SERVICE_API_ID }} --detach
+        working-directory: Server
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+
+      - name: Deploy Worker service
+        run: railway up --service ${{ secrets.RAILWAY_SERVICE_WORKER_ID }} --detach
+        working-directory: Server
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
