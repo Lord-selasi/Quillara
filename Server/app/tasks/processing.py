@@ -15,6 +15,7 @@ On any unrecoverable failure the document status is set to 'failed' with a
 truncated reason string. Section summarization failures are non-fatal —
 the section is stored with summary=None and processing continues.
 """
+import gc
 import logging
 import re
 from datetime import datetime, timezone
@@ -139,6 +140,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
         raise
     finally:
         db.close()
+        gc.collect()
 
 
 _BACK_MATTER_RE = re.compile(

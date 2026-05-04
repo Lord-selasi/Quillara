@@ -21,12 +21,12 @@ def _get_model() -> SentenceTransformer:
     global _model
     if _model is None:
         logger.info(f"Loading embedding model: {settings.EMBEDDING_MODEL}")
-        _model = SentenceTransformer(settings.EMBEDDING_MODEL)
+        _model = SentenceTransformer(settings.EMBEDDING_MODEL, device="cpu")
         logger.info("Embedding model loaded")
     return _model
 
 
-def embed(texts: list[str]) -> np.ndarray:
+def embed(texts: list[str], batch_size: int = 16) -> np.ndarray:
     """
     Embed a list of texts.
 
@@ -42,4 +42,5 @@ def embed(texts: list[str]) -> np.ndarray:
         normalize_embeddings=True,
         show_progress_bar=False,
         convert_to_numpy=True,
+        batch_size=batch_size,
     ).astype(np.float32)
