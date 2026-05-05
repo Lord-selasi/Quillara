@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 FROM python:3.11-slim
 
 RUN apt-get update && apt-get install -y \
@@ -10,16 +9,13 @@ WORKDIR /app
 # --- Heavy ML layer (cached separately) ---
 # Install CPU-only PyTorch first so sentence-transformers does not pull
 # in the full GPU wheel (~800 MB) as a transitive dependency.
-RUN --mount=type=cache,id=s/47c9895d-fdf0-4c69-8412-dbeacd0b3aa9-/root/.cache/pip,target=/root/.cache/pip \
-    pip install torch==2.2.2+cpu --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir torch==2.2.2+cpu --index-url https://download.pytorch.org/whl/cpu
 
-RUN --mount=type=cache,id=s/47c9895d-fdf0-4c69-8412-dbeacd0b3aa9-/root/.cache/pip,target=/root/.cache/pip \
-    pip install sentence-transformers==2.7.0
+RUN pip install --no-cache-dir sentence-transformers==2.7.0
 
 # --- Remaining dependencies ---
 COPY requirements.txt .
-RUN --mount=type=cache,id=s/47c9895d-fdf0-4c69-8412-dbeacd0b3aa9-/root/.cache/pip,target=/root/.cache/pip \
-    pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 # Pre-download the embedding model at build time so containers start fast
 ENV HF_HOME=/app/.cache/huggingface
