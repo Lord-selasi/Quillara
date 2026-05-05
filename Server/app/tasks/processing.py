@@ -142,10 +142,13 @@ async def process_document(ctx: dict, document_id: int) -> None:
             f"({len(sections)} section(s), {len(chunks) if chunks else 0} chunks)"
         )
 
-    except Exception as exc:
+    except BaseException as exc:
         logger.exception(f"Unexpected error processing document_id={document_id}: {exc}")
         if doc is not None:
-            _fail(db, doc, f"Unexpected error: {exc}")
+            try:
+                _fail(db, doc, f"{type(exc).__name__}: {str(exc)[:200]}")
+            except Exception:
+                pass
         raise
     finally:
         db.close()
@@ -174,17 +177,60 @@ async def _summarize_one(section, fallback_name: str, idx: int, document_id: int
 
 
 async def _summarize_parallel(sections, fallback_name: str, document_id: int) -> list[str | None]:
-    tasks = [
-        _summarize_one(section, fallback_name, idx, document_id)
-        for idx, section in enumerate(sections)
-    ]
-    return await asyncio.gather(*tasks)
+    """Summarize only core research sections; cap at MAX_SUMMARIZED_SECTIONS."""
+    tasks: list = []
+    for idx, section in enumerate(sections):
+        if _is_core_section(section.title) and len(tasks) < MAX_SUMMARIZED_SECTIONS:
+            tasks.append((idx, _summarize_one(section, fallback_name, idx, document_id)))
+        else:
+            tasks.append((idx, None))
+
+    results: list[str | None] = [None] * len(sections)
+    coros = [(idx, coro) for idx, coro in tasks if coro is not None]
+    if coros:
+        summaries = await asyncio.gather(*[coro for _, coro in coros])
+        for (idx, _), summary in zip(coros, summaries):
+            results[idx] = summary
+    return results
 
 
 _BACK_MATTER_RE = re.compile(
     r"^(references|bibliography|works\s+cited|reference\s+list)\s*$",
     re.IGNORECASE,
 )
+
+# Sections worth summarizing — standard research paper / thesis structure.
+# Chapters (with or without a subtitle) are included; sub-sections (1.1, 2.3…),
+# acknowledgements, and appendices are skipped.
+_CORE_SECTION_RE = re.compile(
+    r"^(?:"
+    r"abstract"
+    r"|introduction"
+    r"|background(?:\s+research)?"
+    r"|literature\s+review"
+    r"|related\s+work"
+    r"|theoretical\s+framework"
+    r"|(?:research\s+)?methodology"
+    r"|methods?"
+    r"|results?"
+    r"|findings"
+    r"|data\s+analysis"
+    r"|discussion(?:s)?"
+    r"|conclusion(?:s)?"
+    r"|summary"
+    r"|future\s+work"
+    r"|limitations?"
+    r"|chapter\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b"
+    r"|document"  # whole-doc fallback
+    r")(?:[:\s,.-].*|\s*)$",
+    re.IGNORECASE,
+)
+
+MAX_SUMMARIZED_SECTIONS = 10
+
+
+def _is_core_section(title: str) -> bool:
+    return bool(_CORE_SECTION_RE.match(title.strip()))
 
 
 def _drop_back_matter(sections):

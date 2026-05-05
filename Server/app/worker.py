@@ -40,7 +40,5 @@ class WorkerSettings:
     redis_settings = parse_redis_settings(settings.REDIS_URL)
     on_startup = startup
 
-    # Retry failed jobs up to 3 times
     max_tries = 3
-    # process_document involves ML inference + LLM API call; allow up to 5 minutes
-    job_timeout = 300
+    job_timeout = 600  # 10 minutes — large docs need time for CPU embedding + LLM calls
