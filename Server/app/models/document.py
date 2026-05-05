@@ -64,6 +64,7 @@ class Document(Base):
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
     summary = relationship("DocumentSummary", back_populates="document", uselist=False, cascade="all, delete-orphan")
     sections = relationship("DocumentSection", back_populates="document", cascade="all, delete-orphan", order_by="DocumentSection.section_index")
+    citation = relationship("DocumentCitation", back_populates="document", uselist=False, cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return (

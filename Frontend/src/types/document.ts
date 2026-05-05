@@ -35,3 +35,25 @@ export interface UploadResponse {
   message: string
   document: Document
 }
+
+export interface CitationMetadata {
+  document_id: number
+  authors: string | null
+  title: string | null
+  year: string | null
+  institution: string | null
+  thesis_type: string | null
+  doi: string | null
+  url: string | null
+  source: 'extracted' | 'manual'
+}
+
+export interface CitationUpdate {
+  authors?: string | null
+  title?: string | null
+  year?: string | null
+  institution?: string | null
+  thesis_type?: string | null
+  doi?: string | null
+  url?: string | null
+}

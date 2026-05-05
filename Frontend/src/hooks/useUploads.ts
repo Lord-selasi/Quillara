@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { uploadsApi } from '@/api/uploads'
-import type { Document } from '@/types/document'
+import type { CitationUpdate, Document } from '@/types/document'
 
 const QUERY_KEY = ['uploads']
 
@@ -65,5 +65,24 @@ export function useDocumentSections(id: number, enabled: boolean) {
     queryFn: () => uploadsApi.getSections(id),
     enabled,
     staleTime: Infinity,
+  })
+}
+
+export function useDocumentCitation(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, id, 'citation'],
+    queryFn: () => uploadsApi.getCitation(id),
+    enabled,
+    staleTime: Infinity,
+  })
+}
+
+export function useUpdateCitation(id: number) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (data: CitationUpdate) => uploadsApi.updateCitation(id, data),
+    onSuccess: (updated) => {
+      queryClient.setQueryData([...QUERY_KEY, id, 'citation'], updated)
+    },
   })
 }

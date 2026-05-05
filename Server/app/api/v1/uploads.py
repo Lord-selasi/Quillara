@@ -14,11 +14,14 @@ from app.core.rate_limiter import upload_rate_limit
 from app.core.security import get_current_user
 from app.core.storage import StorageError, build_storage_key, delete_file, generate_presigned_url, upload_file
 from app.db.session import get_db
+from app.models.citation import DocumentCitation
 from app.models.document import Document, DocumentStatus
 from app.models.user import User
 from app.models.summary import DocumentSummary
 from app.models.section import DocumentSection
 from app.schemas.document import (
+    CitationResponse,
+    CitationUpdate,
     DocumentDetailResponse,
     DocumentResponse,
     DocumentSectionResponse,
@@ -299,6 +302,66 @@ def get_document_summary(
         )
 
     return DocumentSummaryResponse.model_validate(summary)
+
+
+@router.get("/{document_id}/citation", response_model=CitationResponse)
+def get_citation(
+    document_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CitationResponse:
+    """Return the auto-extracted (or user-edited) citation metadata for a document."""
+    doc = (
+        db.query(Document)
+        .filter(Document.id == document_id, Document.user_id == current_user.id)
+        .first()
+    )
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+
+    citation = (
+        db.query(DocumentCitation)
+        .filter(DocumentCitation.document_id == document_id)
+        .first()
+    )
+    if not citation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Citation metadata not available yet.")
+
+    return CitationResponse.model_validate(citation)
+
+
+@router.patch("/{document_id}/citation", response_model=CitationResponse)
+def update_citation(
+    document_id: int,
+    body: CitationUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CitationResponse:
+    """Update citation metadata fields. Only provided fields are changed."""
+    doc = (
+        db.query(Document)
+        .filter(Document.id == document_id, Document.user_id == current_user.id)
+        .first()
+    )
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+
+    citation = (
+        db.query(DocumentCitation)
+        .filter(DocumentCitation.document_id == document_id)
+        .first()
+    )
+    if not citation:
+        citation = DocumentCitation(document_id=document_id, source="manual")
+        db.add(citation)
+
+    for field, value in body.model_dump(exclude_none=True).items():
+        setattr(citation, field, value or None)
+
+    citation.source = "manual"
+    db.commit()
+    db.refresh(citation)
+    return CitationResponse.model_validate(citation)
 
 
 @router.get("/{document_id}/sections", response_model=List[DocumentSectionResponse])

@@ -29,9 +29,11 @@ from app.db.session import SessionLocal
 from app.models.chunk import DocumentChunk
 from app.models.document import Document, DocumentStatus
 from app.models.section import DocumentSection
+from app.models.citation import DocumentCitation
 from app.processing.chunker import semantic_chunk
 from app.processing.cleaner import clean_text
 from app.processing.embedder import embed
+from app.processing.metadata_extractor import extract_citation_metadata
 from app.processing.splitter import split_sections
 from app.processing.summarizer import summarize
 
@@ -98,7 +100,27 @@ async def process_document(ctx: dict, document_id: int) -> None:
         else:
             logger.warning(f"document_id={document_id}: semantic chunking produced no chunks")
 
-        # --- 5 & 6. Summarize all sections in parallel, then persist ---
+        # --- 5. Extract citation metadata + summarize sections in parallel ---
+        full_text_for_meta = sections[0].content if sections else full_text
+        citation_meta, summaries = await asyncio.gather(
+            extract_citation_metadata(full_text_for_meta),
+            _summarize_parallel(sections, doc.original_filename, document_id),
+        )
+
+        db.query(DocumentCitation).filter(DocumentCitation.document_id == doc.id).delete()
+        db.add(DocumentCitation(
+            document_id=doc.id,
+            authors=citation_meta.authors,
+            title=citation_meta.title or doc.original_filename,
+            year=citation_meta.year,
+            institution=citation_meta.institution,
+            thesis_type=citation_meta.thesis_type,
+            doi=citation_meta.doi,
+            url=citation_meta.url,
+            source="extracted",
+        ))
+
+        # --- 6. Persist sections ---
         db.query(DocumentSection).filter(DocumentSection.document_id == doc.id).delete()
 
         summaries = await _summarize_parallel(sections, doc.original_filename, document_id)

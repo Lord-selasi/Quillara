@@ -1,5 +1,5 @@
 import api from './axios'
-import type { Document, DocumentDetail, DocumentSection, DocumentSummary, UploadResponse } from '@/types/document'
+import type { CitationMetadata, CitationUpdate, Document, DocumentDetail, DocumentSection, DocumentSummary, UploadResponse } from '@/types/document'
 
 export const uploadsApi = {
   async upload(file: File): Promise<UploadResponse> {
@@ -32,6 +32,16 @@ export const uploadsApi = {
 
   async getSections(id: number): Promise<DocumentSection[]> {
     const res = await api.get<DocumentSection[]>(`/uploads/${id}/sections`)
+    return res.data
+  },
+
+  async getCitation(id: number): Promise<CitationMetadata> {
+    const res = await api.get<CitationMetadata>(`/uploads/${id}/citation`)
+    return res.data
+  },
+
+  async updateCitation(id: number, data: CitationUpdate): Promise<CitationMetadata> {
+    const res = await api.patch<CitationMetadata>(`/uploads/${id}/citation`, data)
     return res.data
   },
 }

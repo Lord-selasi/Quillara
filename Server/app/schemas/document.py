@@ -6,6 +6,30 @@ from pydantic import BaseModel, ConfigDict
 from app.models.document import DocumentStatus
 
 
+class CitationResponse(BaseModel):
+    document_id: int
+    authors: Optional[str]
+    title: Optional[str]
+    year: Optional[str]
+    institution: Optional[str]
+    thesis_type: Optional[str]
+    doi: Optional[str]
+    url: Optional[str]
+    source: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class CitationUpdate(BaseModel):
+    authors: Optional[str] = None
+    title: Optional[str] = None
+    year: Optional[str] = None
+    institution: Optional[str] = None
+    thesis_type: Optional[str] = None
+    doi: Optional[str] = None
+    url: Optional[str] = None
+
+
 class DocumentResponse(BaseModel):
     id: int
     original_filename: str

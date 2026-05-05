@@ -5,6 +5,8 @@ import {
   useDeleteDocument,
   useDocumentDetail,
   useDocumentSections,
+  useDocumentCitation,
+  useUpdateCitation,
 } from '@/hooks/useUploads'
 import { useCurrentUser } from '@/hooks/useAuth'
 import Alert from '@/components/ui/Alert'
@@ -260,6 +262,10 @@ function ChaptersTab({ doc }: { doc: Document }) {
 }
 
 function CitationTab({ doc }: { doc: Document }) {
+  const isReady = doc.status === 'ready'
+  const { data: saved, isLoading } = useDocumentCitation(doc.id, isReady)
+  const updateCitation = useUpdateCitation(doc.id)
+
   const [style, setStyle] = useState<CitationStyle>('APA')
   const [copied, setCopied] = useState(false)
   const [meta, setMeta] = useState<CitationMeta>({
@@ -271,10 +277,34 @@ function CitationTab({ doc }: { doc: Document }) {
     url: '',
   })
 
+  // Populate form once server data arrives
+  useEffect(() => {
+    if (!saved) return
+    setMeta({
+      author: saved.authors ?? '',
+      title: saved.title ?? doc.original_filename.replace(/\.[^/.]+$/, ''),
+      year: saved.year ?? String(new Date().getFullYear()),
+      institution: saved.institution ?? '',
+      thesisType: (saved.thesis_type as ThesisType | null) ?? 'PhD',
+      url: saved.url ?? '',
+    })
+  }, [saved, doc.original_filename])
+
   function update<K extends keyof CitationMeta>(field: K) {
     return (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       setMeta((prev) => ({ ...prev, [field]: e.target.value as CitationMeta[K] }))
     }
+  }
+
+  function handleBlur() {
+    updateCitation.mutate({
+      authors: meta.author || null,
+      title: meta.title || null,
+      year: meta.year || null,
+      institution: meta.institution || null,
+      thesis_type: meta.thesisType || null,
+      url: meta.url || null,
+    })
   }
 
   const citation = formatCitation(meta, style)
@@ -286,12 +316,37 @@ function CitationTab({ doc }: { doc: Document }) {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  if (!isReady) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <svg className="mb-3 h-6 w-6 animate-spin text-indigo-400" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        <p className="text-sm text-gray-400">Processing document…</p>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return <div className="py-12 text-center text-sm text-gray-400">Loading citation data…</div>
+  }
+
   return (
     <div className="space-y-5">
+      {saved?.source === 'extracted' && (
+        <div className="flex items-center gap-2 rounded-md border border-indigo-100 bg-indigo-50 px-3 py-2">
+          <svg className="h-3.5 w-3.5 shrink-0 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20A10 10 0 0012 2z" />
+          </svg>
+          <p className="text-xs text-indigo-700">
+            Metadata auto-extracted from your document. Review and edit any field before copying.
+          </p>
+        </div>
+      )}
+
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-          Citation style
-        </p>
+        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">Citation style</p>
         <div className="flex flex-wrap gap-2">
           {CITATION_STYLES.map((s) => (
             <button
@@ -311,11 +366,12 @@ function CitationTab({ doc }: { doc: Document }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">
-          <label className="mb-1 block text-xs font-medium text-gray-500">Author name</label>
+          <label className="mb-1 block text-xs font-medium text-gray-500">Author(s)</label>
           <input
             value={meta.author}
             onChange={update('author')}
-            placeholder="e.g. Jane Smith"
+            onBlur={handleBlur}
+            placeholder="e.g. Smith, Jane and Doe, John"
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           />
         </div>
@@ -324,6 +380,7 @@ function CitationTab({ doc }: { doc: Document }) {
           <input
             value={meta.title}
             onChange={update('title')}
+            onBlur={handleBlur}
             placeholder="Paper title"
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           />
@@ -333,6 +390,7 @@ function CitationTab({ doc }: { doc: Document }) {
           <input
             value={meta.year}
             onChange={update('year')}
+            onBlur={handleBlur}
             placeholder="2024"
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           />
@@ -342,12 +400,11 @@ function CitationTab({ doc }: { doc: Document }) {
           <select
             value={meta.thesisType}
             onChange={update('thesisType')}
+            onBlur={handleBlur}
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           >
             {THESIS_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
+              <option key={t} value={t}>{t}</option>
             ))}
           </select>
         </div>
@@ -356,6 +413,7 @@ function CitationTab({ doc }: { doc: Document }) {
           <input
             value={meta.institution}
             onChange={update('institution')}
+            onBlur={handleBlur}
             placeholder="e.g. University of Oxford"
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           />
@@ -365,6 +423,7 @@ function CitationTab({ doc }: { doc: Document }) {
           <input
             value={meta.url}
             onChange={update('url')}
+            onBlur={handleBlur}
             placeholder="https://…"
             className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none focus:ring-1 focus:ring-indigo-400"
           />
@@ -375,40 +434,22 @@ function CitationTab({ doc }: { doc: Document }) {
         {citation ? (
           <>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                {style} citation
-              </p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{style} citation</p>
               <button
                 onClick={handleCopy}
                 className="flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-indigo-600 transition hover:bg-indigo-50"
               >
                 {copied ? (
                   <>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                    >
+                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                     Copied
                   </>
                 ) : (
                   <>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                      />
+                    <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
                     </svg>
                     Copy
                   </>
