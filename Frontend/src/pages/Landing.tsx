@@ -102,8 +102,57 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-gray-200 py-8 text-center text-sm text-gray-400">
-        © {new Date().getFullYear()} StudyAid. All rights reserved.
+      <footer className="bg-gray-900 text-gray-400">
+        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
+            {/* Brand */}
+            <div className="col-span-2 md:col-span-1">
+              <span className="text-lg font-bold text-white">StudyAid</span>
+              <p className="mt-3 text-sm leading-relaxed">
+                AI-powered thesis research. Upload, summarise, and cite — in minutes.
+              </p>
+            </div>
+
+            {/* Product */}
+            <div>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Product</p>
+              <ul className="space-y-3 text-sm">
+                <li><Link to="/register" className="transition hover:text-white">Get started free</Link></li>
+                <li><Link to="/login" className="transition hover:text-white">Log in</Link></li>
+                <li><a href="#features" className="transition hover:text-white">Features</a></li>
+              </ul>
+            </div>
+
+            {/* Citation styles */}
+            <div>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Citation styles</p>
+              <ul className="space-y-3 text-sm">
+                {['APA', 'MLA', 'Chicago', 'Harvard', 'IEEE', 'Vancouver'].map((s) => (
+                  <li key={s} className="text-gray-500">{s}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Support */}
+            <div>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Support</p>
+              <ul className="space-y-3 text-sm">
+                <li>
+                  <a href="mailto:support@studyaid.app" className="transition hover:text-white">
+                    Contact us
+                  </a>
+                </li>
+                <li><a href="#" className="transition hover:text-white">Privacy policy</a></li>
+                <li><a href="#" className="transition hover:text-white">Terms of service</a></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-gray-800 pt-8 sm:flex-row">
+            <p className="text-xs">© {new Date().getFullYear()} StudyAid. All rights reserved.</p>
+            <p className="text-xs">Built for researchers, by researchers.</p>
+          </div>
+        </div>
       </footer>
     </div>
   )
