@@ -15,6 +15,7 @@ On any unrecoverable failure the document status is set to 'failed' with a
 truncated reason string. Section summarization failures are non-fatal —
 the section is stored with summary=None and processing continues.
 """
+import asyncio
 import gc
 import logging
 import re
@@ -97,31 +98,19 @@ async def process_document(ctx: dict, document_id: int) -> None:
         else:
             logger.warning(f"document_id={document_id}: semantic chunking produced no chunks")
 
-        # --- 5 & 6. Summarize each section and persist ---
+        # --- 5 & 6. Summarize all sections in parallel, then persist ---
         db.query(DocumentSection).filter(DocumentSection.document_id == doc.id).delete()
 
-        for idx, section in enumerate(sections):
-            summary_text: str | None = None
-            model_used: str | None = None
+        summaries = await _summarize_parallel(sections, doc.original_filename, document_id)
 
-            try:
-                summary_text = await summarize(
-                    section.content,
-                    section.title or doc.original_filename,
-                )
-                model_used = settings.SUMMARY_MODEL
-            except Exception as exc:
-                logger.warning(
-                    f"Summarization failed for section {idx} of document_id={document_id}: {exc}"
-                )
-
+        for idx, (section, summary_text) in enumerate(zip(sections, summaries)):
             db.add(DocumentSection(
                 document_id=doc.id,
                 section_index=idx,
                 title=section.title,
                 content=section.content,
                 summary=summary_text,
-                model=model_used,
+                model=settings.SUMMARY_MODEL if summary_text else None,
                 created_at=datetime.now(timezone.utc),
             ))
 
@@ -141,6 +130,35 @@ async def process_document(ctx: dict, document_id: int) -> None:
     finally:
         db.close()
         gc.collect()
+
+
+_SUMMARIZE_SEMAPHORE: asyncio.Semaphore | None = None
+
+
+def _get_semaphore() -> asyncio.Semaphore:
+    global _SUMMARIZE_SEMAPHORE
+    if _SUMMARIZE_SEMAPHORE is None:
+        _SUMMARIZE_SEMAPHORE = asyncio.Semaphore(5)
+    return _SUMMARIZE_SEMAPHORE
+
+
+async def _summarize_one(section, fallback_name: str, idx: int, document_id: int) -> str | None:
+    async with _get_semaphore():
+        try:
+            return await summarize(section.content, section.title or fallback_name)
+        except Exception as exc:
+            logger.warning(
+                f"Summarization failed for section {idx} of document_id={document_id}: {exc}"
+            )
+            return None
+
+
+async def _summarize_parallel(sections, fallback_name: str, document_id: int) -> list[str | None]:
+    tasks = [
+        _summarize_one(section, fallback_name, idx, document_id)
+        for idx, section in enumerate(sections)
+    ]
+    return await asyncio.gather(*tasks)
 
 
 _BACK_MATTER_RE = re.compile(

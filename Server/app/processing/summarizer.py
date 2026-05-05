@@ -13,11 +13,20 @@ from app.config import settings
 
 logger = logging.getLogger(__name__)
 
+_client: anthropic.AsyncAnthropic | None = None
+
 _SYSTEM_PROMPT = (
     "You are a study assistant. Given document content, write a concise "
     "3-5 sentence summary covering the document's main topic, key concepts, "
     "and scope. Be factual and direct. Do not add commentary or opinions."
 )
+
+
+def _get_client() -> anthropic.AsyncAnthropic:
+    global _client
+    if _client is None:
+        _client = anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+    return _client
 
 
 async def summarize(text: str, filename: str) -> str:
@@ -36,8 +45,7 @@ async def summarize(text: str, filename: str) -> str:
     """
     excerpt = text[: settings.SUMMARY_MAX_CHARS]
 
-    client = anthropic.AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
-    message = await client.messages.create(
+    message = await _get_client().messages.create(
         model=settings.SUMMARY_MODEL,
         max_tokens=512,
         system=_SYSTEM_PROMPT,
