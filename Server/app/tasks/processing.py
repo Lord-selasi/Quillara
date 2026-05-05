@@ -177,16 +177,28 @@ async def _summarize_one(section, fallback_name: str, idx: int, document_id: int
 
 
 async def _summarize_parallel(sections, fallback_name: str, document_id: int) -> list[str | None]:
-    """Summarize only core research sections; cap at MAX_SUMMARIZED_SECTIONS."""
-    tasks: list = []
-    for idx, section in enumerate(sections):
-        if _is_core_section(section.title) and len(tasks) < MAX_SUMMARIZED_SECTIONS:
-            tasks.append((idx, _summarize_one(section, fallback_name, idx, document_id)))
-        else:
-            tasks.append((idx, None))
+    """
+    Summarize up to MAX_SUMMARIZED_SECTIONS sections using a two-tier priority:
+      2 — whitelist keyword match (guaranteed core academic content)
+      1 — long section >= MIN_SUMMARY_WORDS (domain-specific content)
+      0 — skip (short boilerplate)
+
+    Within each tier sections are kept in document order, so display order
+    in the UI is never affected.
+    """
+    scored = sorted(
+        ((idx, section, _summary_priority(section)) for idx, section in enumerate(sections)),
+        key=lambda t: (-t[2], t[0]),  # priority desc, then document order
+    )
+
+    chosen = {idx for idx, _, priority in scored[:MAX_SUMMARIZED_SECTIONS] if priority > 0}
 
     results: list[str | None] = [None] * len(sections)
-    coros = [(idx, coro) for idx, coro in tasks if coro is not None]
+    coros = [
+        (idx, _summarize_one(section, fallback_name, idx, document_id))
+        for idx, section in enumerate(sections)
+        if idx in chosen
+    ]
     if coros:
         summaries = await asyncio.gather(*[coro for _, coro in coros])
         for (idx, _), summary in zip(coros, summaries):
@@ -229,6 +241,20 @@ _CORE_SECTION_RE = re.compile(
 )
 
 MAX_SUMMARIZED_SECTIONS = 10
+MIN_SUMMARY_WORDS = 150
+
+
+def _summary_priority(section) -> int:
+    """
+    2 — whitelist match: guaranteed core academic section
+    1 — long enough to contain substantive content
+    0 — skip
+    """
+    if _is_core_section(section.title):
+        return 2
+    if len(section.content.split()) >= MIN_SUMMARY_WORDS:
+        return 1
+    return 0
 
 
 def _is_core_section(title: str) -> bool:
