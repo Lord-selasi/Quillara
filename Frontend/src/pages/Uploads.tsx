@@ -36,6 +36,7 @@ interface CitationMeta {
 const CITATION_STYLES: CitationStyle[] = ['APA', 'MLA', 'Chicago', 'Harvard', 'IEEE', 'Vancouver']
 const THESIS_TYPES: ThesisType[] = ['PhD', "Master's", "Bachelor's"]
 
+// Labels per style per thesis type — sourced from official style guides
 const THESIS_LABELS: Record<ThesisType, Record<string, string>> = {
   PhD: {
     apa: 'Doctoral dissertation',
@@ -54,51 +55,163 @@ const THESIS_LABELS: Record<ThesisType, Record<string, string>> = {
     vancouver: 'thesis',
   },
   "Bachelor's": {
-    apa: 'Undergraduate thesis',
-    mla: 'Undergraduate thesis',
-    chicago: 'Undergraduate thesis',
-    harvard: 'Undergraduate thesis',
-    ieee: 'Undergraduate thesis',
+    apa: "Bachelor's thesis",
+    mla: "Bachelor's thesis",
+    chicago: "Bachelor's thesis",
+    harvard: "Bachelor's thesis",
+    ieee: "Bachelor's thesis",
     vancouver: 'thesis',
   },
 }
+
+// ── Author parsing ──────────────────────────────────────────────────────────
+// Accepts "Last, First M." or "First Last" for a single author, and
+// "Last, First and Last, First" for multiple (the format the extractor returns).
+
+interface ParsedAuthor { last: string; firsts: string }
+
+function parseAuthors(raw: string): ParsedAuthor[] {
+  return raw
+    .split(/\s+and\s+/i)
+    .map((part) => {
+      const t = part.trim()
+      if (!t) return null
+      const comma = t.indexOf(',')
+      if (comma !== -1) {
+        return { last: t.slice(0, comma).trim(), firsts: t.slice(comma + 1).trim() }
+      }
+      // "First Last" fallback
+      const words = t.split(/\s+/)
+      return { last: words[words.length - 1], firsts: words.slice(0, -1).join(' ') }
+    })
+    .filter((a): a is ParsedAuthor => a !== null && a.last.length > 0)
+}
+
+// "John Andrew" → "J. A."
+function dotInitials(firsts: string): string {
+  return firsts.split(/\s+/).filter(Boolean).map((n) => `${n[0]}.`).join(' ')
+}
+
+// "John Andrew" → "JA"  (Vancouver style)
+function bareInitials(firsts: string): string {
+  return firsts.split(/\s+/).filter(Boolean).map((n) => n[0]).join('')
+}
+
+// ── Formatter ───────────────────────────────────────────────────────────────
 
 function formatCitation(meta: CitationMeta, style: CitationStyle): string {
   const { author, title, year, institution, thesisType, url } = meta
   if (!author.trim() || !title.trim() || !year.trim() || !institution.trim()) return ''
 
-  const parts = author.trim().split(/\s+/)
-  const lastName = parts[parts.length - 1]
-  const firstNames = parts.slice(0, -1).join(' ')
-  const initials = firstNames
-    ? firstNames
-        .split(/\s+/)
-        .map((n) => n[0] + '.')
-        .join(' ')
-    : ''
-  const initialsCompact = firstNames
-    ? firstNames
-        .split(/\s+/)
-        .map((n) => n[0])
-        .join('')
-    : ''
+  const authors = parseAuthors(author)
+  if (!authors.length) return ''
 
   const label = THESIS_LABELS[thesisType]
   const urlPart = url.trim() ? ` ${url.trim()}` : ''
 
   switch (style) {
-    case 'APA':
-      return `${lastName}${initials ? `, ${initials}` : ''} (${year}). ${title} [${label.apa}, ${institution}].${urlPart}`
-    case 'MLA':
-      return `${lastName}${firstNames ? `, ${firstNames}` : ''}. "${title}." ${label.mla}, ${institution}, ${year}.`
-    case 'Chicago':
-      return `${lastName}${firstNames ? `, ${firstNames}` : ''}. "${title}." ${label.chicago}, ${institution}, ${year}.`
-    case 'Harvard':
-      return `${lastName}${initials ? `, ${initials}` : ''} (${year}) ${title}. ${label.harvard}. ${institution}.`
-    case 'IEEE':
-      return `${initials ? `${initials} ` : ''}${lastName}, "${title}," ${label.ieee}, ${institution}, ${year}.`
-    case 'Vancouver':
-      return `${lastName}${initialsCompact ? ` ${initialsCompact}` : ''}. ${title} [${label.vancouver}]. ${institution}; ${year}.`
+
+    case 'APA': {
+      // APA 7th ed. (2020): Last, F. M., & Last, F. M. (Year). Title [Type, Institution]. URL
+      const fmt = authors.map((a) => {
+        const i = dotInitials(a.firsts)
+        return i ? `${a.last}, ${i}` : a.last
+      })
+      let authorStr: string
+      if (fmt.length === 1) {
+        authorStr = fmt[0]
+      } else if (fmt.length <= 20) {
+        authorStr = fmt.slice(0, -1).join(', ') + ', & ' + fmt[fmt.length - 1]
+      } else {
+        // 21+ authors: first 19, ellipsis, last author
+        authorStr = fmt.slice(0, 19).join(', ') + ', . . . ' + fmt[fmt.length - 1]
+      }
+      return `${authorStr} (${year}). ${title} [${label.apa}, ${institution}].${urlPart}`
+    }
+
+    case 'MLA': {
+      // MLA 9th ed. (2021): Last, First[, and First Last]. "Title." Type, Institution, Year.
+      // 3+ authors: first author (inverted) + et al.
+      let authorStr: string
+      if (authors.length === 1) {
+        const a = authors[0]
+        authorStr = a.firsts ? `${a.last}, ${a.firsts}` : a.last
+      } else if (authors.length === 2) {
+        const [a1, a2] = authors
+        const s1 = a1.firsts ? `${a1.last}, ${a1.firsts}` : a1.last
+        const s2 = a2.firsts ? `${a2.firsts} ${a2.last}` : a2.last
+        authorStr = `${s1}, and ${s2}`
+      } else {
+        const a = authors[0]
+        authorStr = (a.firsts ? `${a.last}, ${a.firsts}` : a.last) + ', et al.'
+      }
+      const mlaAuthor = authorStr.endsWith('.') ? authorStr : `${authorStr}.`
+      return `${mlaAuthor} "${title}." ${label.mla}, ${institution}, ${year}.`
+    }
+
+    case 'Chicago': {
+      // Chicago 17th ed. (2017) bibliography: Last, First[, and First Last]. "Title." Type, Institution, Year.
+      // 4+ authors: first author et al.
+      let authorStr: string
+      if (authors.length === 1) {
+        const a = authors[0]
+        authorStr = a.firsts ? `${a.last}, ${a.firsts}` : a.last
+      } else if (authors.length <= 3) {
+        const s1 = authors[0].firsts ? `${authors[0].last}, ${authors[0].firsts}` : authors[0].last
+        const rest = authors.slice(1).map((a) => a.firsts ? `${a.firsts} ${a.last}` : a.last)
+        authorStr = s1 + ', and ' + rest.join(', and ')
+      } else {
+        const a = authors[0]
+        authorStr = (a.firsts ? `${a.last}, ${a.firsts}` : a.last) + ', et al.'
+      }
+      const chicagoAuthor = authorStr.endsWith('.') ? authorStr : `${authorStr}.`
+      return `${chicagoAuthor} "${title}." ${label.chicago}, ${institution}, ${year}.`
+    }
+
+    case 'Harvard': {
+      // Harvard: Last, F.[, Last, F. and Last, F.] (Year) Title. Type. Institution.
+      const fmt = authors.map((a) => {
+        const i = dotInitials(a.firsts)
+        return i ? `${a.last}, ${i}` : a.last
+      })
+      let authorStr: string
+      if (fmt.length === 1) {
+        authorStr = fmt[0]
+      } else {
+        authorStr = fmt.slice(0, -1).join(', ') + ' and ' + fmt[fmt.length - 1]
+      }
+      return `${authorStr} (${year}) ${title}. ${label.harvard}. ${institution}.`
+    }
+
+    case 'IEEE': {
+      // IEEE Editorial Style Manual: F. M. Last[, F. M. Last, and F. M. Last], "Title," Type, Institution, Year.
+      const fmt = authors.map((a) => {
+        const i = dotInitials(a.firsts)
+        return i ? `${i} ${a.last}` : a.last
+      })
+      let authorStr: string
+      if (fmt.length === 1) {
+        authorStr = fmt[0]
+      } else if (fmt.length === 2) {
+        authorStr = fmt[0] + ' and ' + fmt[1]
+      } else {
+        authorStr = fmt.slice(0, -1).join(', ') + ', and ' + fmt[fmt.length - 1]
+      }
+      return `${authorStr}, "${title}," ${label.ieee}, ${institution}, ${year}.`
+    }
+
+    case 'Vancouver': {
+      // ICMJE Vancouver style: Last AB[, Last AB]. Title [type]. Institution; Year.
+      // List up to 6 authors; beyond 6 append "et al."
+      const fmt = authors.map((a) => {
+        const i = bareInitials(a.firsts)
+        return i ? `${a.last} ${i}` : a.last
+      })
+      const authorStr = fmt.length <= 6
+        ? fmt.join(', ')
+        : fmt.slice(0, 6).join(', ') + ', et al.'
+      return `${authorStr}. ${title} [${label.vancouver}]. ${institution}; ${year}.`
+    }
   }
 }
 

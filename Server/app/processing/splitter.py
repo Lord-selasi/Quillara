@@ -36,7 +36,7 @@ _MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 _HEADING_RE = re.compile(
     r"^(?:"
     r"chapter\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|[ivxlcdmIVXLCDM]+)\b"
-    r"|(?:\d+\.(?:\d+\.?)*|\d+)\s+(?-i:[A-Z])\w*"
+    r"|\d+\.?\s+(?-i:[A-Z])\w*"
     r"|abstract"
     r"|introduction"
     r"|conclusion(?:s)?"
@@ -64,9 +64,7 @@ class Section:
     lines: list[str] = field(default_factory=list, repr=False)
 
 
-# ---------------------------------------------------------------------------
 # Public entry point
-# ---------------------------------------------------------------------------
 
 def split_sections(raw: bytes, mime_type: str) -> list[Section]:
     """
@@ -195,7 +193,13 @@ def _split_pdf_by_fontsize(raw: bytes) -> list[Section]:
 
     for avg_size, is_bold, text in all_lines:
         # Primary signal: larger font size (catches headings with explicit sizing).
-        size_heading = avg_size >= heading_threshold and len(text) < 120
+        # Keyword check prevents paper titles, author lines, and captions from
+        # being mistaken for section boundaries.
+        size_heading = (
+            avg_size >= heading_threshold
+            and len(text) < 120
+            and bool(_HEADING_RE.match(text))
+        )
         # Secondary signal: bold + not-a-footnote + short + matches thesis keywords.
         # Footnotes/superscripts are smaller than body (e.g. 8pt vs 12pt body),
         # so 0.9× filters them while still catching headings at exactly body size.

@@ -199,6 +199,8 @@ _BACK_MATTER_RE = re.compile(
     re.IGNORECASE,
 )
 
+_NUMBER_PREFIX_RE = re.compile(r"^\d+(?:\.\d+)*\.?\s*")
+
 # Sections worth summarizing — standard research paper / thesis structure.
 # Chapters (with or without a subtitle) are included; sub-sections (1.1, 2.3…),
 # acknowledgements, and appendices are skipped.
@@ -211,7 +213,7 @@ _CORE_SECTION_RE = re.compile(
     r"|related\s+work"
     r"|theoretical\s+framework"
     r"|(?:research\s+)?methodology"
-    r"|methods?"
+    r"|(?:materials\s+and\s+)?methods?"
     r"|results?"
     r"|findings"
     r"|data\s+analysis"
@@ -230,7 +232,15 @@ MAX_SUMMARIZED_SECTIONS = 10
 
 
 def _is_core_section(title: str) -> bool:
-    return bool(_CORE_SECTION_RE.match(title.strip()))
+    stripped = title.strip()
+    if _CORE_SECTION_RE.match(stripped):
+        return True
+    # Strip leading number prefix (e.g. "1." / "1.2." / "5 ") so that
+    # "1. Introduction" → "Introduction" and "8. Results" → "Results" match,
+    # while "1.3.2 Mind Software Entrainment" → "Mind Software Entrainment"
+    # correctly doesn't match (sub-section, not a top-level core section).
+    bare = _NUMBER_PREFIX_RE.sub("", stripped).strip()
+    return bool(_CORE_SECTION_RE.match(bare))
 
 
 def _drop_back_matter(sections):
