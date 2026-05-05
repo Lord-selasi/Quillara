@@ -123,8 +123,6 @@ async def process_document(ctx: dict, document_id: int) -> None:
         # --- 6. Persist sections ---
         db.query(DocumentSection).filter(DocumentSection.document_id == doc.id).delete()
 
-        summaries = await _summarize_parallel(sections, doc.original_filename, document_id)
-
         for idx, (section, summary_text) in enumerate(zip(sections, summaries)):
             db.add(DocumentSection(
                 document_id=doc.id,
