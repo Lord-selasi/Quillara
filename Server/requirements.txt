@@ -52,7 +52,8 @@ pgvector>=0.2.4
 
 # Embeddings
 sentence-transformers==2.7.0
-numpy>=1.24.0,<2.0
+numpy==1.26.4
+scipy<1.14.0
 
 # LLM
 anthropic>=0.34.0

@@ -7,8 +7,13 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # --- Heavy ML layer (cached separately) ---
-# Install CPU-only PyTorch first so sentence-transformers does not pull
-# in the full GPU wheel (~800 MB) as a transitive dependency.
+# Pin numpy 1.x and scipy<1.14 BEFORE sentence-transformers so that
+# scipy/sklearn pick up numpy-1.x-compatible wheels.  torch 2.2.x also
+# requires numpy<2.0 for its internal tensor→numpy bridge.
+RUN pip install --no-cache-dir "numpy==1.26.4" "scipy<1.14.0"
+
+# CPU-only PyTorch — prevents the full GPU wheel (~800 MB) being pulled
+# in as a sentence-transformers transitive dependency.
 RUN pip install --no-cache-dir torch==2.2.2+cpu --index-url https://download.pytorch.org/whl/cpu
 
 RUN pip install --no-cache-dir sentence-transformers==2.7.0
