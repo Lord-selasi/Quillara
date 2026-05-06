@@ -37,10 +37,13 @@ def embed(texts: list[str], batch_size: int = 16) -> np.ndarray:
     if not texts:
         return np.empty((0, settings.EMBEDDING_DIM), dtype=np.float32)
     model = _get_model()
-    return model.encode(
+    # convert_to_tensor=False + convert_to_numpy=True returns float32 directly
+    # for all-MiniLM-L6-v2; no secondary .astype() copy needed
+    result = model.encode(
         texts,
         normalize_embeddings=True,
         show_progress_bar=False,
         convert_to_numpy=True,
         batch_size=batch_size,
-    ).astype(np.float32)
+    )
+    return result if result.dtype == np.float32 else result.astype(np.float32)

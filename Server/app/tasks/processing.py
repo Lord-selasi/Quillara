@@ -62,6 +62,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
 
         # --- 2. Split into sections ---
         sections = split_sections(raw, doc.mime_type)
+        del raw  # free document bytes — no longer needed after splitting
         if not sections:
             _fail(
                 db, doc,
@@ -85,6 +86,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
         # --- 4. Chunk + embed the full document ---
         full_text = "\n\n".join(s.content for s in sections)
         chunks = semantic_chunk(full_text)
+        chunk_count = len(chunks)
         if chunks:
             embeddings = embed([c.content for c in chunks])
 
@@ -97,11 +99,17 @@ async def process_document(ctx: dict, document_id: int) -> None:
                     token_count=chunk.token_count,
                     embedding=emb.tolist(),
                 ))
+            del embeddings
         else:
             logger.warning(f"document_id={document_id}: semantic chunking produced no chunks")
 
+        # Release large objects before the LLM calls
+        del chunks
+        del full_text
+        gc.collect()
+
         # --- 5. Extract citation metadata + summarize sections in parallel ---
-        full_text_for_meta = sections[0].content if sections else full_text
+        full_text_for_meta = sections[0].content
         citation_meta, summaries = await asyncio.gather(
             extract_citation_metadata(full_text_for_meta),
             _summarize_parallel(sections, doc.original_filename, document_id),
@@ -139,7 +147,7 @@ async def process_document(ctx: dict, document_id: int) -> None:
         db.commit()
         logger.info(
             f"document_id={document_id} processed successfully "
-            f"({len(sections)} section(s), {len(chunks) if chunks else 0} chunks)"
+            f"({len(sections)} section(s), {chunk_count} chunks)"
         )
 
     except BaseException as exc:

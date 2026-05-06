@@ -51,6 +51,7 @@ def semantic_chunk(text: str) -> list[Chunk]:
         1.0 - float(np.dot(embeddings[i], embeddings[i + 1]))
         for i in range(len(sentences) - 1)
     ])
+    del embeddings  # no longer needed once distances are computed
 
     threshold = float(np.percentile(distances, settings.CHUNK_BREAKPOINT_PERCENTILE))
 
@@ -61,12 +62,11 @@ def semantic_chunk(text: str) -> list[Chunk]:
 
     chunks = _group_sentences(sentences, breakpoints)
     chunks = _enforce_max_size(chunks, distances)
+    del distances  # no longer needed once chunks are finalised
     return chunks
 
 
-# ---------------------------------------------------------------------------
 # Private helpers
-# ---------------------------------------------------------------------------
 
 def _split_sentences(text: str) -> list[str]:
     """
