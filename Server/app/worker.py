@@ -41,4 +41,4 @@ class WorkerSettings:
     on_startup = startup
 
     max_tries = 3
-    job_timeout = 600  # 10 minutes — large docs need time for CPU embedding + LLM calls
+    job_timeout = 900  # 15 minutes — large docs need time for CPU embedding + LLM calls

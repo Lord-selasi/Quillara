@@ -24,10 +24,10 @@ _SYSTEM_PROMPT = (
     "No explanation, no markdown, no code fences — raw JSON only."
 )
 
-_USER_PROMPT = """\
+_USER_PROMPT_TEMPLATE = """\
 Extract the following fields from this document excerpt. Use null for any field not found.
 
-{{
+{
   "authors": "<Last, First and Last, First — all authors>",
   "title": "<full document title>",
   "year": "<4-digit year>",
@@ -35,11 +35,12 @@ Extract the following fields from this document excerpt. Use null for any field 
   "thesis_type": "<PhD | Master's | Bachelor's | null>",
   "doi": "<DOI string without https://doi.org prefix, or null>",
   "url": "<URL if present, or null>"
-}}
+}
 
 Document excerpt:
-{text}
 """
+
+_CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 
 
 class CitationMetadata:
@@ -91,11 +92,18 @@ async def extract_citation_metadata(text: str) -> CitationMetadata:
     try:
         message = await _get_client().messages.create(
             model=settings.SUMMARY_MODEL,
-            max_tokens=256,
+            max_tokens=512,
             system=_SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": _USER_PROMPT.format(text=excerpt)}],
+            messages=[{"role": "user", "content": _USER_PROMPT_TEMPLATE + excerpt}],
         )
-        raw = message.content[0].text.strip()
+        raw = message.content[0].text.strip() if message.content else ""
+        # Strip markdown code fences Claude occasionally adds despite instructions
+        fence_match = _CODE_FENCE_RE.search(raw)
+        if fence_match:
+            raw = fence_match.group(1).strip()
+        if not raw:
+            logger.warning("Citation metadata extraction returned empty response")
+            return CitationMetadata()
         data = json.loads(raw)
     except Exception as exc:
         logger.warning(f"Citation metadata extraction failed: {exc}")
