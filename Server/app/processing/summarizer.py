@@ -5,6 +5,8 @@ Sends up to SUMMARY_MAX_CHARS of cleaned section text to Claude and returns
 a detailed, section-aware academic summary. Results are cached in the DB —
 subsequent reads come from the DB, not the LLM.
 """
+from __future__ import annotations
+
 import logging
 
 import anthropic

@@ -1,0 +1,225 @@
+"""
+URL-to-PDF resolver for paper ingestion.
+
+Resolution order per input type:
+  arXiv URL  → extract ID → fetch canonical PDF directly
+  DOI URL    → Unpaywall → Semantic Scholar → OpenAlex (first hit wins)
+  Direct URL → fetch, validate Content-Type is not HTML
+
+SSRF protection: private/reserved IP ranges are blocked before any
+outbound connection is made.
+"""
+from __future__ import annotations
+
+import ipaddress
+import logging
+import re
+import socket
+from urllib.parse import urlparse
+
+import httpx
+
+logger = logging.getLogger(__name__)
+
+_FETCH_TIMEOUT = 30
+_MAX_BYTES = 25 * 1024 * 1024  # 25 MB
+
+_ARXIV_RE = re.compile(
+    r"arxiv\.org/(?:abs|pdf)/([^\s/?#]+)",
+    re.IGNORECASE,
+)
+_DOI_RE = re.compile(
+    r"(?:https?://(?:dx\.)?doi\.org/|doi:)(10\.[^\s/?#]+/[^\s?#]+)",
+    re.IGNORECASE,
+)
+
+_PRIVATE_NETWORKS = [
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+    ipaddress.ip_network("127.0.0.0/8"),
+    ipaddress.ip_network("169.254.0.0/16"),   # link-local / AWS metadata
+    ipaddress.ip_network("0.0.0.0/8"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("fc00::/7"),
+]
+
+# No custom User-Agent — institutional repositories (bepress, DSpace, etc.)
+# commonly block descriptive bot strings while allowing the default httpx UA.
+_HEADERS: dict[str, str] = {}
+
+
+class URLResolveError(Exception):
+    """Raised for any resolvable error the client should see."""
+
+
+def _guard_ssrf(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https"):
+        raise URLResolveError("Only http/https URLs are supported.")
+    host = parsed.hostname
+    if not host:
+        raise URLResolveError("Invalid URL: missing hostname.")
+    try:
+        addr = socket.gethostbyname(host)
+        ip = ipaddress.ip_address(addr)
+        for net in _PRIVATE_NETWORKS:
+            if ip in net:
+                raise URLResolveError(
+                    "URL resolves to a private or reserved address."
+                )
+    except URLResolveError:
+        raise
+    except Exception:
+        # DNS failures will surface through httpx with a clearer message
+        pass
+
+
+async def _fetch_bytes(url: str) -> tuple[bytes, str | None]:
+    """
+    Fetch URL, enforcing size limit and blocking HTML responses early.
+
+    Returns ``(bytes, content_disposition_filename_or_None)``.
+    """
+    _guard_ssrf(url)
+    async with httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=_FETCH_TIMEOUT,
+        headers=_HEADERS,
+    ) as client:
+        async with client.stream("GET", url) as resp:
+            if resp.status_code != 200:
+                raise URLResolveError(
+                    f"Remote server returned HTTP {resp.status_code}."
+                )
+            ct = resp.headers.get("content-type", "").lower()
+            if "text/html" in ct:
+                raise URLResolveError(
+                    "URL returned an HTML page rather than a PDF. "
+                    "Paste the direct PDF link, an arXiv URL, or a doi.org link."
+                )
+            # Extract filename from Content-Disposition if present
+            cd = resp.headers.get("content-disposition", "")
+            cd_filename: str | None = None
+            if "filename=" in cd:
+                part = cd.split("filename=")[-1].strip().strip('"').strip("'")
+                # Keep only the base name, sanitise
+                cd_filename = re.sub(r'[<>:"/\\|?*]', "_", part) or None
+
+            data = b""
+            async for chunk in resp.aiter_bytes(chunk_size=65_536):
+                data += chunk
+                if len(data) > _MAX_BYTES:
+                    raise URLResolveError(
+                        "Remote file exceeds the 25 MB size limit."
+                    )
+    return data, cd_filename
+
+
+async def _fetch_arxiv(arxiv_id: str) -> tuple[bytes, str]:
+    arxiv_id = arxiv_id.removesuffix(".pdf")
+    pdf_url = f"https://arxiv.org/pdf/{arxiv_id}"
+    logger.info("Fetching arXiv PDF: %s", pdf_url)
+    data, cd_filename = await _fetch_bytes(pdf_url)
+    safe_id = re.sub(r"[^\w.\-]", "_", arxiv_id)
+    filename = cd_filename or f"arxiv_{safe_id}.pdf"
+    if not filename.lower().endswith(".pdf"):
+        filename += ".pdf"
+    return data, filename
+
+
+async def _doi_to_pdf_url(doi: str) -> str | None:
+    """Chain Unpaywall → Semantic Scholar → OpenAlex; return first PDF URL found."""
+
+    # 1. Unpaywall
+    try:
+        async with httpx.AsyncClient(timeout=10, headers=_HEADERS) as client:
+            resp = await client.get(
+                f"https://api.unpaywall.org/v2/{doi}",
+                params={"email": "research@studyaid.app"},
+            )
+            if resp.status_code == 200:
+                loc = resp.json().get("best_oa_location") or {}
+                url = loc.get("url_for_pdf") or loc.get("url")
+                if url and not url.endswith((".html", ".htm")):
+                    logger.info("Unpaywall resolved DOI %s", doi)
+                    return url
+    except Exception as exc:
+        logger.warning("Unpaywall failed for DOI %s: %s", doi, exc)
+
+    # 2. Semantic Scholar
+    try:
+        async with httpx.AsyncClient(timeout=10, headers=_HEADERS) as client:
+            resp = await client.get(
+                f"https://api.semanticscholar.org/graph/v1/paper/DOI:{doi}",
+                params={"fields": "openAccessPdf"},
+            )
+            if resp.status_code == 200:
+                url = (resp.json().get("openAccessPdf") or {}).get("url")
+                if url:
+                    logger.info("Semantic Scholar resolved DOI %s", doi)
+                    return url
+    except Exception as exc:
+        logger.warning("Semantic Scholar failed for DOI %s: %s", doi, exc)
+
+    # 3. OpenAlex
+    try:
+        async with httpx.AsyncClient(timeout=10, headers=_HEADERS) as client:
+            resp = await client.get(
+                f"https://api.openalex.org/works/https://doi.org/{doi}",
+            )
+            if resp.status_code == 200:
+                url = (resp.json().get("open_access") or {}).get("oa_url")
+                if url:
+                    logger.info("OpenAlex resolved DOI %s", doi)
+                    return url
+    except Exception as exc:
+        logger.warning("OpenAlex failed for DOI %s: %s", doi, exc)
+
+    return None
+
+
+async def resolve_url(url: str) -> tuple[bytes, str]:
+    """
+    Resolve *url* to ``(pdf_bytes, suggested_filename)``.
+
+    Accepted inputs
+    ---------------
+    - arXiv abstract or PDF URL   arxiv.org/abs/XXXX  |  arxiv.org/pdf/XXXX
+    - DOI URL                     doi.org/10.xxxx     |  dx.doi.org/10.xxxx
+    - Direct PDF URL              any URL whose response is a PDF
+
+    Raises ``URLResolveError`` with a user-facing message on failure.
+    """
+    url = url.strip()
+
+    # --- arXiv ---
+    m = _ARXIV_RE.search(url)
+    if m:
+        return await _fetch_arxiv(m.group(1))
+
+    # --- DOI ---
+    m = _DOI_RE.search(url)
+    if m:
+        doi = m.group(1)
+        pdf_url = await _doi_to_pdf_url(doi)
+        if not pdf_url:
+            raise URLResolveError(
+                "No freely available PDF was found for this DOI. "
+                "The paper may be paywalled with no open-access version."
+            )
+        data, cd_filename = await _fetch_bytes(pdf_url)
+        safe_doi = re.sub(r"[^\w.\-]", "_", doi)[:80]
+        filename = cd_filename or f"doi_{safe_doi}.pdf"
+        if not filename.lower().endswith(".pdf"):
+            filename += ".pdf"
+        return data, filename
+
+    # --- Direct PDF URL ---
+    data, cd_filename = await _fetch_bytes(url)
+    path = urlparse(url).path
+    path_filename = path.rstrip("/").split("/")[-1] or "paper"
+    filename = cd_filename or path_filename
+    if not filename.lower().endswith(".pdf"):
+        filename += ".pdf"
+    return data, filename

@@ -15,6 +15,8 @@ On any unrecoverable failure the document status is set to 'failed' with a
 truncated reason string. Section summarization failures are non-fatal —
 the section is stored with summary=None and processing continues.
 """
+from __future__ import annotations
+
 import asyncio
 import gc
 import logging
@@ -81,6 +83,9 @@ async def process_document(ctx: dict, document_id: int) -> None:
             return
 
         sections = _drop_back_matter(sections)
+        # Drop sections too thin to produce a meaningful summary — typically
+        # subsection headings whose body text was absorbed by the next heading.
+        sections = [s for s in sections if len(s.content.split()) >= MIN_PERSIST_WORDS]
         logger.info(f"document_id={document_id}: {len(sections)} section(s) detected")
 
         # --- 4. Chunk + embed the full document ---
@@ -248,8 +253,9 @@ _CORE_SECTION_RE = re.compile(
     re.IGNORECASE,
 )
 
-MAX_SUMMARIZED_SECTIONS = 10
-MIN_SUMMARY_WORDS = 150
+MAX_SUMMARIZED_SECTIONS = 20
+MIN_SUMMARY_WORDS = 100
+MIN_PERSIST_WORDS = 80  # sections below this are thin subsections with no useful body text
 
 
 def _summary_priority(section) -> int:

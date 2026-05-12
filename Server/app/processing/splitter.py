@@ -35,16 +35,22 @@ _MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 # just trailing whitespace — so the keyword can appear alone OR precede a subtitle.
 _HEADING_RE = re.compile(
     r"^(?:"
+    # ── Thesis / book structure ───────────────────────────────────────────
     r"chapter\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|[ivxlcdmIVXLCDM]+)\b"
+    # ── Numbered headings: Arabic top-level only ("1. Title", "1 Title") ──
     r"|\d+\.?\s+(?-i:[A-Z])\w*"
+    # ── Roman numeral headings (IEEE): "I. Introduction", "II. Methods" ──
+    r"|(?:I{1,3}|IV|VI{0,3}|IX|XI{0,3}|XIV|XV|XVI{0,3}|XIX|XX)\.?\s+(?-i:[A-Z])\w*"
+    # ── Universal academic keywords ───────────────────────────────────────
     r"|abstract"
     r"|introduction"
     r"|conclusion(?:s)?"
     r"|references"
     r"|bibliography"
     r"|(?:research\s+)?methodology"
-    r"|methods"
+    r"|(?:materials\s+and\s+)?methods?"
     r"|(?:literature|related\s+work)\s+review"
+    r"|related\s+work"
     r"|discussion(?:s)?"
     r"|results?"
     r"|findings"
@@ -52,6 +58,36 @@ _HEADING_RE = re.compile(
     r"|theoretical\s+framework"
     r"|acknowledgements?"
     r"|appendix(?:\s+[a-z])?"
+    # ── Journal / conference specific ────────────────────────────────────
+    r"|experiments?"
+    r"|experimental\s+(?:setup|design|evaluation|results?)"
+    r"|evaluation"
+    r"|implementation"
+    r"|system\s+(?:design|model|overview|architecture|description)"
+    r"|proposed\s+(?:method|approach|system|framework|model|algorithm)"
+    r"|(?:data\s+)?analysis"
+    r"|dataset"
+    r"|limitations?"
+    r"|future\s+work"
+    r"|summary"
+    r"|overview"
+    r")(?:[:\s,.-].*|\s*)$",
+    re.IGNORECASE,
+)
+
+# Figure/table caption prefixes — used to reject false-positive ALL-CAPS headings
+_CAPTION_RE = re.compile(r"^(?:fig(?:ure)?|table|eq(?:uation)?|listing)\b", re.IGNORECASE)
+
+# Boilerplate section titles that carry no academic content worth summarising.
+# These are valid headings in theses but consist entirely of enumerated items
+# (figures, tables, abbreviations) that add noise to the section list.
+_BOILERPLATE_TITLE_RE = re.compile(
+    r"^(?:"
+    r"list\s+of\s+(?:tables?|figures?|illustrations?|abbreviations?|acronyms?|symbols?|plates?)"
+    r"|table\s+of\s+contents?"
+    r"|contents?"
+    r"|dedication"
+    r"|copyright(?:\s+page?)?"
     r")(?:[:\s,.-].*|\s*)$",
     re.IGNORECASE,
 )
@@ -81,6 +117,7 @@ def split_sections(raw: bytes, mime_type: str) -> list[Section]:
         sections = _strip_front_matter(_split_pdf_by_fontsize(raw))
 
     sections = _drop_empty(sections)
+    sections = _drop_boilerplate(sections)
 
     # If the font-size/DOCX strategy produced only a single untitled blob it means
     # no headings were detected — discard and let the regex strategy try instead.
@@ -200,7 +237,7 @@ def _split_pdf_by_fontsize(raw: bytes) -> list[Section]:
             and len(text) < 120
             and bool(_HEADING_RE.match(text))
         )
-        # Secondary signal: bold + not-a-footnote + short + matches thesis keywords.
+        # Secondary signal: bold + not-a-footnote + short + matches keyword list.
         # Footnotes/superscripts are smaller than body (e.g. 8pt vs 12pt body),
         # so 0.9× filters them while still catching headings at exactly body size.
         bold_heading = (
@@ -209,7 +246,19 @@ def _split_pdf_by_fontsize(raw: bytes) -> list[Section]:
             and len(text) < 100
             and bool(_HEADING_RE.match(text))
         )
-        if size_heading or bold_heading:
+        # Tertiary signal: ALL-CAPS bold short line that isn't a figure/table caption.
+        # Catches journal headings (IEEE style) where the heading font is the same
+        # size as body text but written in all-caps bold, e.g. "INTRODUCTION",
+        # "RELATED WORK", "EXPERIMENTAL RESULTS".
+        allcaps_heading = (
+            is_bold
+            and avg_size >= body_size * 0.9
+            and len(text) < 80
+            and text == text.upper()
+            and len(text.split()) >= 1
+            and not _CAPTION_RE.match(text)
+        )
+        if size_heading or bold_heading or allcaps_heading:
             if current_lines:
                 sections.append(Section(title=current_title, content="\n".join(current_lines)))
             current_title = text
@@ -268,6 +317,10 @@ def _strip_front_matter(sections: list[Section]) -> list[Section]:
 
 def _drop_empty(sections: list[Section]) -> list[Section]:
     return [s for s in sections if s.content.strip()]
+
+
+def _drop_boilerplate(sections: list[Section]) -> list[Section]:
+    return [s for s in sections if not _BOILERPLATE_TITLE_RE.match(s.title.strip())]
 
 
 def _extract_plain(raw: bytes, mime_type: str) -> str:

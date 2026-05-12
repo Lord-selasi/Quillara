@@ -1,7 +1,11 @@
+from __future__ import annotations
+
 import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
+from fastapi.responses import Response
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.file_validator import (
@@ -170,6 +174,144 @@ async def upload_document(
     )
 
 
+class URLImportRequest(BaseModel):
+    url: str
+
+
+@router.post(
+    "/from-url",
+    response_model=UploadResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(upload_rate_limit)],
+)
+async def import_from_url(
+    request: Request,
+    body: URLImportRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> UploadResponse:
+    """
+    Import a paper directly from a URL.
+
+    Accepted inputs:
+      - arXiv abstract or PDF URL  (arxiv.org/abs/XXXX | arxiv.org/pdf/XXXX)
+      - DOI URL                    (doi.org/10.xxxx)
+      - Direct PDF link            (any URL serving application/pdf)
+
+    The fetched PDF is run through the same validation, dedup, quota, and
+    processing pipeline as a regular file upload.
+    """
+    from app.processing.url_resolver import URLResolveError, resolve_url
+
+    try:
+        raw, filename = await resolve_url(body.url)
+    except URLResolveError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+    except Exception as exc:
+        logger.error("URL import failed for user_id=%s url=%r: %s", current_user.id, body.url, exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to fetch the paper. Check the URL and try again.",
+        )
+
+    try:
+        detected_mime = validate_and_scan(raw, filename)
+    except VirusDetectedError:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="File rejected: virus or malware detected.",
+        )
+    except FileValidationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        )
+
+    content_hash = compute_sha256(raw)
+
+    existing = (
+        db.query(Document)
+        .filter(
+            Document.user_id == current_user.id,
+            Document.content_hash == content_hash,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if existing:
+        return UploadResponse(
+            message="Paper already in your library.",
+            document=DocumentResponse.model_validate(existing),
+        )
+
+    upload_limit = (
+        settings.PREMIUM_TIER_UPLOAD_LIMIT
+        if current_user.is_premium
+        else settings.FREE_TIER_UPLOAD_LIMIT
+    )
+    doc_count = (
+        db.query(Document)
+        .filter(
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .count()
+    )
+    if doc_count >= upload_limit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Upload quota reached ({upload_limit} documents). "
+                "Upgrade to premium for a higher limit."
+                if not current_user.is_premium
+                else f"Upload quota of {upload_limit} documents reached."
+            ),
+        )
+
+    storage_key = build_storage_key(current_user.id, filename)
+
+    doc = Document(
+        user_id=current_user.id,
+        original_filename=filename,
+        mime_type=detected_mime,
+        size_bytes=len(raw),
+        content_hash=content_hash,
+        storage_key=storage_key,
+        status=DocumentStatus.pending,
+    )
+    db.add(doc)
+    db.commit()
+    db.refresh(doc)
+
+    try:
+        upload_file(raw, storage_key, detected_mime)
+    except StorageError as exc:
+        doc.status = DocumentStatus.failed
+        doc.failure_reason = "Storage upload failed."
+        db.commit()
+        logger.error("R2 upload failed for document_id=%s: %s", doc.id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Failed to store file. Please try again.",
+        )
+
+    doc.status = DocumentStatus.processing
+    db.commit()
+    db.refresh(doc)
+
+    arq_pool = request.app.state.arq_pool
+    await arq_pool.enqueue_job("process_document", doc.id)
+    logger.info("Enqueued process_document for document_id=%s (from URL)", doc.id)
+
+    return UploadResponse(
+        message="Paper imported. Processing in background.",
+        document=DocumentResponse.model_validate(doc),
+    )
+
+
 @router.get("", response_model=List[DocumentResponse])
 def list_documents(
     current_user: User = Depends(get_current_user),
@@ -236,7 +378,7 @@ def delete_document(
     document_id: int,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> None:
+) -> Response:
     """Delete a document from R2 and remove the DB record."""
     doc = (
         db.query(Document)
@@ -255,14 +397,17 @@ def delete_document(
     try:
         delete_file(doc.storage_key)
     except StorageError as exc:
-        logger.error(f"R2 delete failed for document_id={doc.id}: {exc}")
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Failed to delete file from storage. Please try again.",
+        # R2 deletion failed (transient error, credential issue, or object already gone).
+        # Log the orphaned key for manual cleanup but don't block the user — removing
+        # the DB record is what matters for library state.
+        logger.error(
+            "R2 delete failed for document_id=%s key=%s (proceeding with DB delete): %s",
+            doc.id, doc.storage_key, exc,
         )
 
     db.delete(doc)
     db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @router.get("/{document_id}/summary", response_model=DocumentSummaryResponse)
 def get_document_summary(
