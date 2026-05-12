@@ -481,9 +481,14 @@ class TestDeleteDocument:
             res = client.delete(f"{URL}/{doc_id}", headers=h2)
         assert res.status_code == 404
 
-    def test_delete_storage_error_returns_502(self, upload_user):
+    def test_delete_succeeds_even_when_r2_fails(self, upload_user):
+        """R2 StorageError must not block deletion — the DB record is removed
+        and 204 is returned so users are never stuck with undeletable documents."""
         c, h = upload_user["client"], upload_user["headers"]
         doc_id = self._upload(upload_user, "storage_fail.pdf")
         with patch("app.api.v1.uploads.delete_file", side_effect=StorageError("R2 down")):
             res = c.delete(f"{URL}/{doc_id}", headers=h)
-        assert res.status_code == 502
+        assert res.status_code == 204
+        # DB record must be gone regardless
+        ids = [d["id"] for d in c.get(URL, headers=h).json()]
+        assert doc_id not in ids
