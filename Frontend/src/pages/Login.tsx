@@ -27,19 +27,22 @@ export default function Login() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const login = useLogin()
-
   const onSubmit = (data: FormValues) => login.mutate(data)
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl bg-white p-8 shadow-sm border border-gray-100">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/3 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
+      </div>
+
+      <div className="relative w-full max-w-md">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
           <div className="mb-8 text-center">
-            <Link to="/" className="text-2xl font-bold text-indigo-600">
+            <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
               StudyAid
             </Link>
-            <h1 className="mt-4 text-2xl font-bold text-gray-900">Welcome back</h1>
-            <p className="mt-1 text-sm text-gray-500">Sign in to your account</p>
+            <h1 className="mt-4 text-2xl font-bold text-white">Welcome back</h1>
+            <p className="mt-1 text-sm text-slate-400">Sign in to your account</p>
           </div>
 
           <div className="flex flex-col gap-3">
@@ -49,7 +52,6 @@ export default function Login() {
             {passwordReset && (
               <Alert type="success" message="Password reset successfully. You can now log in." />
             )}
-
             {login.isError && (
               <Alert message={extractErrorMessage(login.error)} />
             )}
@@ -63,7 +65,6 @@ export default function Login() {
               error={errors.username?.message}
               {...register('username')}
             />
-
             <Input
               label="Password"
               type="password"
@@ -72,24 +73,19 @@ export default function Login() {
               error={errors.password?.message}
               {...register('password')}
             />
-
             <Button type="submit" fullWidth loading={login.isPending} className="mt-2">
               Sign in
             </Button>
           </form>
 
           <p className="mt-4 text-center text-sm">
-            <Link to="/forgot-password" className="text-indigo-600 hover:text-indigo-500">
+            <Link to="/forgot-password" className="text-violet-400 hover:text-violet-300 transition">
               Forgot your password?
             </Link>
           </p>
-
-          <p className="mt-2 text-center text-sm text-gray-500">
+          <p className="mt-2 text-center text-sm text-slate-500">
             No account?{' '}
-            <Link
-              to="/register"
-              className="font-medium text-indigo-600 hover:text-indigo-500"
-            >
+            <Link to="/register" className="font-medium text-violet-400 hover:text-violet-300 transition">
               Create one
             </Link>
           </p>

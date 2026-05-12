@@ -1,18 +1,29 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { tokenStore } from '@/store/auth'
 import Navbar from './Navbar'
 import Footer from './Footer'
 
 export default function ProtectedRoute() {
+  const location = useLocation()
+
   if (!tokenStore.isAuthenticated()) {
     return <Navigate to="/login" replace />
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-slate-950">
       <Navbar />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
-        <Outlet />
+        <motion.div
+          key={location.pathname}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+        >
+          <Outlet />
+        </motion.div>
       </main>
       <Footer />
     </div>

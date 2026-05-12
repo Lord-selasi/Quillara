@@ -12,10 +12,13 @@
     "@hookform/resolvers": "^3.3.2",
     "@tanstack/react-query": "^5.17.0",
     "axios": "^1.7.9",
+    "framer-motion": "^12.38.0",
+    "lucide-react": "^1.14.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-hook-form": "^7.49.2",
     "react-router-dom": "^6.21.1",
+    "sonner": "^2.0.7",
     "zod": "^3.22.4"
   },
   "devDependencies": {

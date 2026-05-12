@@ -34,60 +34,66 @@ export default function ResetPassword() {
   })
 
   const resetPassword = useResetPassword()
+  const onSubmit = (data: FormValues) => resetPassword.mutate({ token, ...data })
 
-  const onSubmit = (data: FormValues) =>
-    resetPassword.mutate({ token, ...data })
-
-  if (!token) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-sm border border-gray-100 text-center">
-          <p className="text-sm text-gray-500">Invalid or missing reset token.</p>
-          <Link to="/forgot-password" className="mt-4 inline-block text-sm font-medium text-indigo-600 hover:text-indigo-500">
-            Request a new link
-          </Link>
-        </div>
+  const shell = (
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/3 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
       </div>
-    )
-  }
+      <div className="relative w-full max-w-md">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+          {!token ? (
+            <div className="text-center">
+              <p className="text-sm text-slate-400">Invalid or missing reset token.</p>
+              <Link
+                to="/forgot-password"
+                className="mt-4 inline-block text-sm font-medium text-violet-400 hover:text-violet-300 transition"
+              >
+                Request a new link
+              </Link>
+            </div>
+          ) : (
+            <>
+              <div className="mb-8 text-center">
+                <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                  StudyAid
+                </Link>
+                <h1 className="mt-4 text-2xl font-bold text-white">Set new password</h1>
+                <p className="mt-1 text-sm text-slate-400">Choose a strong password.</p>
+              </div>
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl bg-white p-8 shadow-sm border border-gray-100">
-          <div className="mb-8 text-center">
-            <Link to="/" className="text-2xl font-bold text-indigo-600">StudyAid</Link>
-            <h1 className="mt-4 text-2xl font-bold text-gray-900">Set new password</h1>
-            <p className="mt-1 text-sm text-gray-500">Choose a strong password.</p>
-          </div>
+              {resetPassword.isError && (
+                <Alert message={extractErrorMessage(resetPassword.error)} />
+              )}
 
-          {resetPassword.isError && (
-            <Alert message={extractErrorMessage(resetPassword.error)} />
+              <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+                <Input
+                  label="New password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  error={errors.new_password?.message}
+                  {...register('new_password')}
+                />
+                <Input
+                  label="Confirm new password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="••••••••"
+                  error={errors.confirm_password?.message}
+                  {...register('confirm_password')}
+                />
+                <Button type="submit" fullWidth loading={resetPassword.isPending} className="mt-2">
+                  Reset password
+                </Button>
+              </form>
+            </>
           )}
-
-          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-            <Input
-              label="New password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              error={errors.new_password?.message}
-              {...register('new_password')}
-            />
-            <Input
-              label="Confirm new password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="••••••••"
-              error={errors.confirm_password?.message}
-              {...register('confirm_password')}
-            />
-            <Button type="submit" fullWidth loading={resetPassword.isPending} className="mt-2">
-              Reset password
-            </Button>
-          </form>
         </div>
       </div>
     </div>
   )
+
+  return shell
 }

@@ -49,6 +49,16 @@ export function useDeleteDocument() {
   })
 }
 
+export function useImportFromUrl() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (url: string) => uploadsApi.fromUrl(url),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEY })
+    },
+  })
+}
+
 export function useDocumentSummary(id: number, enabled: boolean) {
   return useQuery({
     queryKey: [...QUERY_KEY, id, 'summary'],

@@ -36,53 +36,36 @@ export default function Settings() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const changePassword = useChangePassword()
-
   const onSubmit = (data: FormValues) => {
     changePassword.mutate(data, { onSuccess: () => reset() })
   }
 
   return (
     <div className="max-w-2xl">
-      <h1 className="mb-8 text-2xl font-bold text-gray-900">Settings</h1>
+      <h1 className="mb-8 text-2xl font-bold text-white">Settings</h1>
 
-      {/* Account info */}
-      <div className="mb-6 rounded-xl border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 font-semibold text-gray-900">Account</h2>
+      <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-6">
+        <h2 className="mb-4 font-semibold text-white">Account</h2>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-              Email
-            </p>
-            <p className="mt-1 text-sm text-gray-900">{user?.email}</p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-              Username
-            </p>
-            <p className="mt-1 text-sm text-gray-900">{user?.username}</p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-              Plan
-            </p>
-            <p className="mt-1 text-sm text-gray-900">
-              {user?.is_premium ? 'Premium' : 'Free'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-              Member since
-            </p>
-            <p className="mt-1 text-sm text-gray-900">
-              {user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—'}
-            </p>
-          </div>
+          {[
+            { label: 'Email', value: user?.email },
+            { label: 'Username', value: user?.username },
+            { label: 'Plan', value: user?.is_premium ? 'Premium' : 'Free' },
+            {
+              label: 'Member since',
+              value: user?.created_at ? new Date(user.created_at).toLocaleDateString() : '—',
+            },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <p className="text-xs font-medium uppercase tracking-widest text-slate-500">{label}</p>
+              <p className="mt-1 text-sm text-slate-200">{value}</p>
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Change password */}
-      <div className="rounded-xl border border-gray-200 bg-white p-6">
-        <h2 className="mb-4 font-semibold text-gray-900">Change password</h2>
+      <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+        <h2 className="mb-4 font-semibold text-white">Change password</h2>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {changePassword.isError && (
             <Alert message={extractErrorMessage(changePassword.error)} />
@@ -90,7 +73,6 @@ export default function Settings() {
           {changePassword.isSuccess && (
             <Alert type="success" message="Password updated successfully." />
           )}
-
           <Input
             label="Current password"
             type="password"
@@ -115,7 +97,6 @@ export default function Settings() {
             error={errors.confirm_password?.message}
             {...register('confirm_password')}
           />
-
           <div className="mt-2">
             <Button type="submit" loading={changePassword.isPending}>
               Update password

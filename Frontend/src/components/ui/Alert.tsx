@@ -4,16 +4,16 @@ interface AlertProps {
 }
 
 const styles = {
-  error: 'bg-red-50 border-red-200 text-red-700',
-  success: 'bg-green-50 border-green-200 text-green-700',
-  info: 'bg-blue-50 border-blue-200 text-blue-700',
+  error: 'bg-red-950/60 border-red-800/70 text-red-300',
+  success: 'bg-emerald-950/60 border-emerald-800/70 text-emerald-300',
+  info: 'bg-violet-950/60 border-violet-800/70 text-violet-300',
 }
 
 export default function Alert({ message, type = 'error' }: AlertProps) {
   if (!message) return null
 
   return (
-    <div className={`rounded-md border px-4 py-3 text-sm ${styles[type]}`}>
+    <div className={`rounded-lg border px-4 py-3 text-sm ${styles[type]}`}>
       {message}
     </div>
   )

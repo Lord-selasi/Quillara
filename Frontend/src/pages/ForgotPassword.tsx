@@ -20,17 +20,22 @@ export default function ForgotPassword() {
   })
 
   const forgotPassword = useForgotPassword()
-
   const onSubmit = (data: FormValues) => forgotPassword.mutate(data)
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md">
-        <div className="rounded-2xl bg-white p-8 shadow-sm border border-gray-100">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-1/3 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
+      </div>
+
+      <div className="relative w-full max-w-md">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
           <div className="mb-8 text-center">
-            <Link to="/" className="text-2xl font-bold text-indigo-600">StudyAid</Link>
-            <h1 className="mt-4 text-2xl font-bold text-gray-900">Forgot password</h1>
-            <p className="mt-1 text-sm text-gray-500">
+            <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+              StudyAid
+            </Link>
+            <h1 className="mt-4 text-2xl font-bold text-white">Forgot password</h1>
+            <p className="mt-1 text-sm text-slate-400">
               Enter your email and we'll send you a reset link.
             </p>
           </div>
@@ -60,8 +65,8 @@ export default function ForgotPassword() {
             </form>
           )}
 
-          <p className="mt-6 text-center text-sm text-gray-500">
-            <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+          <p className="mt-6 text-center text-sm text-slate-500">
+            <Link to="/login" className="font-medium text-violet-400 hover:text-violet-300 transition">
               Back to login
             </Link>
           </p>

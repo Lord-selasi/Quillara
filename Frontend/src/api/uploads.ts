@@ -44,4 +44,9 @@ export const uploadsApi = {
     const res = await api.patch<CitationMetadata>(`/uploads/${id}/citation`, data)
     return res.data
   },
+
+  async fromUrl(url: string): Promise<UploadResponse> {
+    const res = await api.post<UploadResponse>('/uploads/from-url', { url })
+    return res.data
+  },
 }
