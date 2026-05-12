@@ -4,18 +4,22 @@ import type { CitationUpdate, Document } from '@/types/document'
 
 const QUERY_KEY = ['uploads']
 
+// Stop polling a processing document after 10 minutes — worker jobs time out at 15 min
+// and Railway deployments can drop queued jobs. Avoids infinite polling on stuck docs.
+const PROCESSING_POLL_LIMIT_MS = 10 * 60 * 1000
+
 export function useDocuments() {
   return useQuery({
     queryKey: QUERY_KEY,
     queryFn: uploadsApi.list,
-    // Poll every 4 seconds while any document is still being processed.
-    // Once all are ready/failed the interval stops.
     refetchInterval: (query) => {
       const docs: Document[] = query.state.data ?? []
-      const hasProcessing = docs.some(
-        (d) => d.status === 'processing' || d.status === 'pending',
-      )
-      return hasProcessing ? 4000 : false
+      const now = Date.now()
+      const hasActiveProcessing = docs.some((d) => {
+        if (d.status !== 'processing' && d.status !== 'pending') return false
+        return now - new Date(d.created_at).getTime() < PROCESSING_POLL_LIMIT_MS
+      })
+      return hasActiveProcessing ? 4000 : false
     },
   })
 }

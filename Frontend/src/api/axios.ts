@@ -19,7 +19,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Only redirect on 401 if a token existed — that means the session expired.
+    // A 401 with no token is a failed login attempt; let React Query surface it.
+    if (error.response?.status === 401 && tokenStore.get()) {
       tokenStore.clear()
       window.location.href = '/login'
     }
