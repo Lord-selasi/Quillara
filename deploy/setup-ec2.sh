@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EC2 initialization script — Ubuntu 22.04 LTS
+# EC2 initialization script — Ubuntu 22.04 / 24.04 LTS
 #
 # Run once after launching the instance:
 #   chmod +x setup-ec2.sh
@@ -70,6 +70,8 @@ systemctl enable --now nginx
 
 # ── 5. Certbot (snap) ─────────────────────────────────────────────────────────
 echo "[5/7] Installing Certbot..."
+apt-get install -y snapd
+snap wait system seed.loaded
 snap install --classic certbot
 ln -sf /snap/bin/certbot /usr/bin/certbot
 

@@ -1,6 +1,5 @@
-import asyncio
 import pytest
-from jose import jwt
+import jwt as pyjwt
 from datetime import timedelta
 
 from app.core.security import (
@@ -43,13 +42,13 @@ class TestJWT:
 
     def test_token_contains_correct_subject(self):
         token = create_access_token(data={"sub": "42", "username": "testuser"})
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = pyjwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         assert payload["sub"] == "42"
         assert payload["username"] == "testuser"
 
     def test_token_contains_expiry(self):
         token = create_access_token(data={"sub": "1", "username": "testuser"})
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = pyjwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         assert "exp" in payload
 
     def test_token_respects_custom_expiry(self):
@@ -58,14 +57,12 @@ class TestJWT:
             data={"sub": "1", "username": "testuser"},
             expires_delta=timedelta(minutes=60),
         )
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = pyjwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         exp = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
         now = datetime.now(tz=timezone.utc)
-        # Token should expire roughly 60 minutes from now (allow 5s drift)
         assert 3550 < (exp - now).total_seconds() < 3650
 
     def test_token_invalid_with_wrong_secret(self):
-        from jose import JWTError
         token = create_access_token(data={"sub": "1", "username": "testuser"})
-        with pytest.raises(JWTError):
-            jwt.decode(token, "wrong-secret", algorithms=[settings.ALGORITHM])
+        with pytest.raises(pyjwt.InvalidTokenError):
+            pyjwt.decode(token, "wrong-secret", algorithms=[settings.ALGORITHM])
