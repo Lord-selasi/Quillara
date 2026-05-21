@@ -1,5 +1,5 @@
 import api from './axios'
-import type { CitationMetadata, CitationUpdate, Document, DocumentDetail, DocumentSection, DocumentSummary, UploadResponse } from '@/types/document'
+import type { CitationMetadata, CitationUpdate, Document, DocumentDetail, DocumentSection, DocumentSummary, RelatedPaper, UploadResponse } from '@/types/document'
 
 export const uploadsApi = {
   async upload(file: File): Promise<UploadResponse> {
@@ -11,8 +11,8 @@ export const uploadsApi = {
     return res.data
   },
 
-  async list(): Promise<Document[]> {
-    const res = await api.get<Document[]>('/uploads')
+  async list(limit = 50, offset = 0): Promise<Document[]> {
+    const res = await api.get<Document[]>('/uploads', { params: { limit, offset } })
     return res.data
   },
 
@@ -47,6 +47,11 @@ export const uploadsApi = {
 
   async fromUrl(url: string): Promise<UploadResponse> {
     const res = await api.post<UploadResponse>('/uploads/from-url', { url })
+    return res.data
+  },
+
+  async getRelatedPapers(id: number): Promise<RelatedPaper[]> {
+    const res = await api.get<RelatedPaper[]>(`/uploads/${id}/related-papers`)
     return res.data
   },
 }

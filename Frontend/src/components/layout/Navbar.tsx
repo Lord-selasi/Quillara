@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { Menu, X } from 'lucide-react'
 import { useCurrentUser, useLogout } from '@/hooks/useAuth'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -7,6 +9,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export default function Navbar() {
   const { data: user } = useCurrentUser()
   const logout = useLogout()
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
     <nav className="border-b border-slate-800 bg-slate-950">
@@ -17,11 +20,12 @@ export default function Navbar() {
               to="/dashboard"
               className="font-display text-lg font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent"
             >
-              StudyAid
+              Quillara
             </NavLink>
             <div className="hidden items-center gap-6 sm:flex">
               <NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink>
               <NavLink to="/uploads" className={navLinkClass}>My Papers</NavLink>
+              <NavLink to="/chat" className={navLinkClass}>Research Chat</NavLink>
             </div>
           </div>
 
@@ -39,18 +43,77 @@ export default function Navbar() {
                 {user.is_admin && (
                   <NavLink to="/admin" className={navLinkClass}>Monitor</NavLink>
                 )}
-                <NavLink to="/settings" className={navLinkClass}>Settings</NavLink>
+                <NavLink to="/billing" className={`hidden sm:block ${navLinkClass({ isActive: false })}`}>Billing</NavLink>
+                <NavLink to="/settings" className={`hidden sm:block ${navLinkClass({ isActive: false })}`}>Settings</NavLink>
                 <button
                   onClick={logout}
-                  className="text-sm text-slate-500 transition hover:text-white"
+                  className="hidden sm:block text-sm text-slate-500 transition hover:text-white"
                 >
                   Log out
                 </button>
               </>
             )}
+            {/* Mobile hamburger */}
+            <button
+              className="sm:hidden p-2 rounded-md text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileOpen}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
       </div>
+
+      {/* Mobile dropdown */}
+      {mobileOpen && (
+        <div className="sm:hidden border-t border-slate-800 bg-slate-950 px-4 py-3 space-y-1">
+          <NavLink
+            to="/dashboard"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            Dashboard
+          </NavLink>
+          <NavLink
+            to="/uploads"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            My Papers
+          </NavLink>
+          <NavLink
+            to="/chat"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            Research Chat
+          </NavLink>
+          <NavLink
+            to="/billing"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            Billing
+          </NavLink>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            Settings
+          </NavLink>
+          {user && (
+            <button
+              onClick={() => { setMobileOpen(false); logout() }}
+              className="block w-full text-left px-3 py-2 rounded-md text-sm text-slate-400 hover:text-white hover:bg-slate-800 transition"
+            >
+              Log out
+            </button>
+          )}
+        </div>
+      )}
     </nav>
   )
 }

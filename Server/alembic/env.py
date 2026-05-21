@@ -8,6 +8,7 @@ from app.config import settings
 from app.db.base import Base
 from app.models.user import User
 from app.models.document import Document  # noqa: F401 — registers table in metadata
+from app.models.billing import Subscription  # noqa: F401 — registers table in metadata
 
 
 config = context.config

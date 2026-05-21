@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, DragEvent, ChangeEvent } from 'react'
 import { toast } from 'sonner'
-import { Upload, Loader2, ChevronLeft, ChevronRight, Copy, Check, ExternalLink, Trash2, FileText, Link2 } from 'lucide-react'
+import { Upload, Loader2, ChevronLeft, ChevronRight, Copy, Check, ExternalLink, Trash2, FileText, Link2, BookOpen, ArrowDownToLine, RotateCcw, Sparkles } from 'lucide-react'
 import { Skeleton } from '@/components/ui/Skeleton'
 import {
   useDocuments,
@@ -11,11 +11,13 @@ import {
   useDocumentSections,
   useDocumentCitation,
   useUpdateCitation,
+  useRelatedPapers,
 } from '@/hooks/useUploads'
 import { useCurrentUser } from '@/hooks/useAuth'
+import { useBillingStatus, useUpgrade } from '@/hooks/useBilling'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import type { Document, DocumentStatus } from '@/types/document'
+import type { Document, DocumentStatus, RelatedPaper } from '@/types/document'
 
 const ACCEPTED_TYPES = [
   'application/pdf',
@@ -512,6 +514,188 @@ function CitationTab({ doc }: { doc: Document }) {
   )
 }
 
+const RELATION_LABELS: Record<RelatedPaper['relation'], string> = {
+  reference: 'Referenced by',
+  citation: 'Cites',
+  recommendation: 'Similar',
+}
+
+const RELATION_COLORS: Record<RelatedPaper['relation'], string> = {
+  reference: 'bg-sky-900/40 border-sky-700/40 text-sky-400',
+  citation: 'bg-emerald-900/40 border-emerald-700/40 text-emerald-400',
+  recommendation: 'bg-violet-900/40 border-violet-700/40 text-violet-400',
+}
+
+function PaperCard({ paper, onImport, importing }: {
+  paper: RelatedPaper
+  onImport: (url: string) => void
+  importing: boolean
+}) {
+  const s2Url = `https://www.semanticscholar.org/paper/${paper.paper_id}`
+  const authorStr = paper.authors.length
+    ? paper.authors.slice(0, 3).join(', ') + (paper.authors.length > 3 ? ' et al.' : '')
+    : 'Unknown authors'
+
+  return (
+    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 transition hover:border-slate-700">
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${RELATION_COLORS[paper.relation]}`}>
+          {RELATION_LABELS[paper.relation]}
+        </span>
+        {paper.open_access_url && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-700/40 bg-emerald-900/30 px-2 py-0.5 text-xs font-medium text-emerald-400">
+            <BookOpen size={10} />
+            Open access
+          </span>
+        )}
+        {paper.year && (
+          <span className="text-xs text-slate-500">{paper.year}</span>
+        )}
+        {paper.citation_count > 0 && (
+          <span className="text-xs text-slate-500">{paper.citation_count.toLocaleString()} citations</span>
+        )}
+      </div>
+
+      <p className="mb-1 text-sm font-semibold leading-snug text-slate-200">{paper.title}</p>
+      <p className="mb-3 text-xs text-slate-500">{authorStr}</p>
+
+      {paper.abstract && (
+        <p className="mb-3 line-clamp-3 text-xs leading-relaxed text-slate-400">{paper.abstract}</p>
+      )}
+
+      <div className="flex items-center gap-3">
+        <a
+          href={s2Url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1 text-xs text-slate-400 transition hover:text-violet-400"
+        >
+          <ExternalLink size={12} />
+          Semantic Scholar
+        </a>
+        {paper.open_access_url && (
+          <button
+            onClick={() => onImport(paper.open_access_url!)}
+            disabled={importing}
+            className="flex items-center gap-1 text-xs text-violet-400 transition hover:text-violet-300 disabled:opacity-50"
+          >
+            {importing ? <Loader2 size={12} className="animate-spin" /> : <ArrowDownToLine size={12} />}
+            Import
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function DiscoverTab({ doc }: { doc: Document }) {
+  const isReady = doc.status === 'ready'
+  const [enabled, setEnabled] = useState(false)
+  const { data: papers, isFetching, isError, error } = useRelatedPapers(doc.id, enabled)
+  const importUrl = useImportFromUrl()
+  const [importingId, setImportingId] = useState<string | null>(null)
+
+  function handleImport(paper: RelatedPaper) {
+    if (!paper.open_access_url) return
+    setImportingId(paper.paper_id)
+    importUrl.mutate(paper.open_access_url, {
+      onSuccess: (data) => {
+        toast.success(data.message.toLowerCase().includes('already') ? data.message : `Importing "${paper.title.slice(0, 40)}…"`)
+        setImportingId(null)
+      },
+      onError: (err: any) => {
+        const detail = err?.response?.data?.detail
+        toast.error(typeof detail === 'string' ? detail : 'Failed to import paper.')
+        setImportingId(null)
+      },
+    })
+  }
+
+  if (!isReady) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <Loader2 size={22} className="mb-3 animate-spin text-violet-400" />
+        <p className="text-sm text-slate-400">Processing document…</p>
+        <p className="mt-1 text-xs text-slate-600">Discovery is available once processing completes.</p>
+      </div>
+    )
+  }
+
+  if (!enabled) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800">
+          <BookOpen size={20} className="text-violet-400" />
+        </div>
+        <p className="mb-1 text-sm font-medium text-slate-300">Find related papers</p>
+        <p className="mb-5 text-xs text-slate-500">
+          Search Semantic Scholar for references, citing papers, and similar work.
+        </p>
+        <button
+          onClick={() => setEnabled(true)}
+          className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-violet-500"
+        >
+          Discover
+        </button>
+      </div>
+    )
+  }
+
+  if (isFetching) {
+    return (
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <Skeleton className="mb-2 h-3 w-1/4" />
+            <Skeleton className="mb-1.5 h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (isError) {
+    const detail = (error as any)?.response?.data?.detail
+    return (
+      <div className="rounded-xl border border-red-800/40 bg-red-900/20 px-4 py-5 text-center">
+        <p className="text-sm font-medium text-red-400">Discovery failed</p>
+        <p className="mt-1 text-xs text-slate-500">
+          {typeof detail === 'string' ? detail : 'Could not reach Semantic Scholar. Try again later.'}
+        </p>
+        <button
+          onClick={() => setEnabled(false)}
+          className="mt-3 text-xs text-slate-400 underline hover:text-slate-200"
+        >
+          Reset
+        </button>
+      </div>
+    )
+  }
+
+  if (!papers || papers.length === 0) {
+    return (
+      <div className="py-12 text-center text-sm text-slate-500">
+        No related papers found on Semantic Scholar.
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-slate-500">{papers.length} related papers found</p>
+      {papers.map((paper) => (
+        <PaperCard
+          key={paper.paper_id}
+          paper={paper}
+          onImport={() => handleImport(paper)}
+          importing={importingId === paper.paper_id}
+        />
+      ))}
+    </div>
+  )
+}
+
 function OpenButton({ doc }: { doc: Document }) {
   const { refetch, isFetching } = useDocumentDetail(doc.id)
 
@@ -535,7 +719,7 @@ function OpenButton({ doc }: { doc: Document }) {
 }
 
 function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void }) {
-  const [activeTab, setActiveTab] = useState<'chapters' | 'cite'>('chapters')
+  const [activeTab, setActiveTab] = useState<'chapters' | 'cite' | 'discover'>('chapters')
   const deleteDoc = useDeleteDocument()
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -597,7 +781,7 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
       </div>
 
       <div className="mb-5 flex border-b border-slate-800">
-        {(['chapters', 'cite'] as const).map((tab) => (
+        {(['chapters', 'cite', 'discover'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -607,12 +791,93 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
                 : 'border-transparent text-slate-500 hover:text-slate-300'
             }`}
           >
-            {tab === 'chapters' ? 'Chapters' : 'Cite'}
+            {tab === 'chapters' ? 'Chapters' : tab === 'cite' ? 'Cite' : 'Discover'}
           </button>
         ))}
       </div>
 
-      {activeTab === 'chapters' ? <ChaptersTab doc={doc} /> : <CitationTab doc={doc} />}
+      {activeTab === 'chapters' && <ChaptersTab doc={doc} />}
+      {activeTab === 'cite' && <CitationTab doc={doc} />}
+      {activeTab === 'discover' && <DiscoverTab doc={doc} />}
+    </div>
+  )
+}
+
+function UrlImportPanel({
+  isPro,
+  billing,
+  urlInput,
+  setUrlInput,
+  handleUrlImport,
+  importUrl,
+  atQuota,
+  upgrade,
+  darkInput,
+}: {
+  isPro: boolean
+  billing: import('@/api/billing').BillingStatus | undefined
+  urlInput: string
+  setUrlInput: (v: string) => void
+  handleUrlImport: () => void
+  importUrl: { isPending: boolean }
+  atQuota: boolean
+  upgrade: { isPending: boolean; mutate: () => void }
+  darkInput: string
+}) {
+  const urlTrialUsed = billing?.trial?.url_imports_used ?? 0
+  const urlTrialLimit = billing?.trial?.url_imports_limit ?? 1
+  const urlTrialLeft = urlTrialLimit - urlTrialUsed
+  const urlTrialExhausted = urlTrialLeft <= 0
+
+  if (isPro || !urlTrialExhausted) {
+    return (
+      <div className="space-y-2">
+        {!isPro && urlTrialLeft > 0 && (
+          <p className="rounded-lg border border-emerald-800/40 bg-emerald-950/20 px-3 py-2 text-center text-xs text-emerald-400">
+            {urlTrialLeft} free import remaining — try it before you upgrade
+          </p>
+        )}
+        <input
+          value={urlInput}
+          onChange={(e) => setUrlInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleUrlImport()}
+          placeholder="arXiv, DOI, or direct PDF link…"
+          disabled={importUrl.isPending || atQuota}
+          className={darkInput}
+        />
+        <Button
+          fullWidth
+          onClick={handleUrlImport}
+          loading={importUrl.isPending}
+          disabled={!urlInput.trim() || atQuota}
+        >
+          Import paper
+        </Button>
+        <p className="text-center text-xs text-slate-600">
+          arxiv.org · doi.org · direct .pdf links
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-violet-800/40 bg-violet-950/20 px-5 py-6 text-center">
+      <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-700/40 bg-violet-900/40">
+        <Sparkles size={16} className="text-violet-400" />
+      </div>
+      <div>
+        <p className="text-sm font-semibold text-white">Trial used</p>
+        <p className="mt-0.5 text-xs text-slate-400">
+          You've used your free import. Upgrade to Pro for unlimited URL imports.
+        </p>
+      </div>
+      <Button
+        loading={upgrade.isPending}
+        onClick={() => upgrade.mutate()}
+        className="mt-1 text-xs px-4 py-1.5"
+      >
+        Upgrade to Pro
+      </Button>
     </div>
   )
 }
@@ -629,7 +894,11 @@ export default function Uploads() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [urlMode, setUrlMode] = useState(false)
   const [urlInput, setUrlInput] = useState('')
+  const [lastFile, setLastFile] = useState<File | null>(null)
 
+  const { data: billing } = useBillingStatus()
+  const upgrade = useUpgrade()
+  const isPro = billing?.plan === 'pro'
   const uploadLimit = user?.is_premium ? 50 : 5
   const activeCount = documents.filter(
     (d) => d.status === 'ready' || d.status === 'processing',
@@ -657,7 +926,13 @@ export default function Uploads() {
     const file = files[0]
     const err = validateFile(file)
     if (err) { setClientError(err); return }
-    uploadDoc.mutate(file)
+    setLastFile(file)
+    uploadDoc.mutate(file, { onSuccess: () => setLastFile(null) })
+  }
+
+  function handleRetry() {
+    if (!lastFile || uploadDoc.isPending) return
+    uploadDoc.mutate(lastFile, { onSuccess: () => setLastFile(null) })
   }
 
   function onInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -718,7 +993,7 @@ export default function Uploads() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-white">My Papers</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Upload thesis papers, browse per-section summaries, and generate citations.
+          Upload or import papers, read AI summaries, generate citations, and discover related work.
         </p>
       </div>
 
@@ -748,28 +1023,7 @@ export default function Uploads() {
           </div>
 
           {urlMode ? (
-            /* URL import */
-            <div className="space-y-2">
-              <input
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleUrlImport()}
-                placeholder="arXiv, DOI, or direct PDF link…"
-                disabled={importUrl.isPending || atQuota}
-                className={darkInput}
-              />
-              <Button
-                fullWidth
-                onClick={handleUrlImport}
-                loading={importUrl.isPending}
-                disabled={!urlInput.trim() || atQuota}
-              >
-                Import paper
-              </Button>
-              <p className="text-center text-xs text-slate-600">
-                arxiv.org · doi.org · direct .pdf links
-              </p>
-            </div>
+            <UrlImportPanel isPro={isPro} billing={billing} urlInput={urlInput} setUrlInput={setUrlInput} handleUrlImport={handleUrlImport} importUrl={importUrl} atQuota={atQuota} upgrade={upgrade} darkInput={darkInput} />
           ) : (
             /* File drop zone */
             <div
@@ -777,12 +1031,12 @@ export default function Uploads() {
               onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
               onDragLeave={() => setDragOver(false)}
               onClick={() => !atQuota && inputRef.current?.click()}
-              className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-8 transition ${
+              className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-10 transition ${
                 atQuota
                   ? 'cursor-not-allowed border-slate-800 bg-slate-900/50'
                   : dragOver
                     ? 'cursor-copy border-violet-500 bg-violet-900/20'
-                    : 'cursor-pointer border-slate-700 bg-slate-900 hover:border-violet-600 hover:bg-violet-900/10'
+                    : 'cursor-pointer border-slate-700 bg-slate-900/60 hover:border-violet-600 hover:bg-violet-900/10'
               }`}
             >
               <input
@@ -793,15 +1047,18 @@ export default function Uploads() {
                 onChange={onInputChange}
                 disabled={atQuota}
               />
-              {uploadDoc.isPending ? (
-                <Loader2 size={24} className="animate-spin text-violet-400" />
-              ) : (
-                <Upload size={24} className={atQuota ? 'text-slate-700' : 'text-slate-500'} />
-              )}
-              <p className="mt-2 text-xs font-medium text-slate-300">
+              <div className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl border ${
+                atQuota ? 'border-slate-700 bg-slate-800' : dragOver ? 'border-violet-500 bg-violet-900/40' : 'border-slate-700 bg-slate-800'
+              }`}>
+                {uploadDoc.isPending
+                  ? <Loader2 size={20} className="animate-spin text-violet-400" />
+                  : <Upload size={20} className={atQuota ? 'text-slate-600' : 'text-slate-400'} />
+                }
+              </div>
+              <p className="text-sm font-medium text-slate-300">
                 {uploadDoc.isPending ? 'Uploading…' : atQuota ? `Quota reached (${uploadLimit})` : 'Drop file or click to browse'}
               </p>
-              <p className="mt-0.5 text-xs text-slate-600">PDF, DOCX, TXT — 25 MB max</p>
+              <p className="mt-1 text-xs text-slate-600">PDF, DOCX, TXT — 25 MB max</p>
             </div>
           )}
 
@@ -823,6 +1080,16 @@ export default function Uploads() {
           {(clientError || apiErrorMessage()) && (
             <Alert message={clientError || apiErrorMessage()} type="error" />
           )}
+          {uploadDoc.isError && lastFile && (
+            <button
+              onClick={handleRetry}
+              disabled={uploadDoc.isPending}
+              className="flex items-center gap-1.5 text-xs text-slate-400 transition hover:text-violet-400 disabled:opacity-50"
+            >
+              {uploadDoc.isPending ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
+              Retry {lastFile.name}
+            </button>
+          )}
 
           {isError && (
             <Alert message="Failed to load documents. Please refresh." type="error" />
@@ -843,23 +1110,28 @@ export default function Uploads() {
               No papers yet. Upload one above.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               {documents.map((doc) => (
                 <button
                   key={doc.id}
                   onClick={() => setSelectedId(doc.id)}
-                  className={`w-full rounded-xl border p-3 text-left transition ${
+                  className={`w-full rounded-xl border p-3.5 text-left transition ${
                     selectedId === doc.id
-                      ? 'border-violet-700/60 bg-violet-900/20'
-                      : 'border-slate-800 bg-slate-900 hover:border-slate-700 hover:bg-slate-800/60'
+                      ? 'border-violet-600/50 bg-violet-900/20 ring-1 ring-violet-700/30'
+                      : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-800/60'
                   }`}
                 >
-                  <p className="truncate text-sm font-medium text-slate-200" title={doc.original_filename}>
-                    {doc.original_filename}
-                  </p>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <StatusBadge status={doc.status} />
-                    <span className="text-xs text-slate-500">{formatDate(doc.created_at)}</span>
+                  <div className="flex items-start gap-2.5">
+                    <FileText size={14} className={`mt-0.5 shrink-0 ${selectedId === doc.id ? 'text-violet-400' : 'text-slate-500'}`} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-200" title={doc.original_filename}>
+                        {doc.original_filename}
+                      </p>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <StatusBadge status={doc.status} />
+                        <span className="text-xs text-slate-500">{formatDate(doc.created_at)}</span>
+                      </div>
+                    </div>
                   </div>
                 </button>
               ))}
@@ -870,7 +1142,7 @@ export default function Uploads() {
         {/* Right panel */}
         <div className="min-w-0 flex-1">
           {selectedDoc ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
               <DocumentDetail
                 key={selectedDoc.id}
                 doc={selectedDoc}
@@ -878,12 +1150,12 @@ export default function Uploads() {
               />
             </div>
           ) : (
-            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800">
-                <FileText size={24} className="text-slate-600" />
+            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 text-center px-8">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800/60">
+                <FileText size={22} className="text-slate-600" />
               </div>
-              <p className="text-sm font-medium text-slate-400">No paper selected</p>
-              <p className="mt-1 text-xs text-slate-600">Select a paper from the list to view its sections and generate citations.</p>
+              <p className="text-sm font-semibold text-slate-400">No paper selected</p>
+              <p className="mt-1 text-xs text-slate-600 max-w-xs">Select a paper from the list to view its AI summaries, generate citations, and discover related work.</p>
             </div>
           )}
         </div>

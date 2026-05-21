@@ -8,7 +8,6 @@ export function useCurrentUser() {
   return useQuery({
     queryKey: ['me'],
     queryFn: authApi.me,
-    enabled: tokenStore.isAuthenticated(),
     retry: false,
     staleTime: 1000 * 60 * 5,
   })
@@ -20,8 +19,8 @@ export function useLogin() {
 
   return useMutation({
     mutationFn: (data: LoginPayload) => authApi.login(data),
-    onSuccess: (token) => {
-      tokenStore.set(token.access_token)
+    onSuccess: () => {
+      tokenStore.setAuthenticated(true)
       queryClient.invalidateQueries({ queryKey: ['me'] })
       navigate('/dashboard')
     },
@@ -43,10 +42,14 @@ export function useLogout() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
-  return () => {
-    tokenStore.clear()
-    queryClient.clear()
-    navigate('/login')
+  return async () => {
+    try {
+      await authApi.logout()
+    } finally {
+      tokenStore.clear()
+      queryClient.clear()
+      navigate('/login')
+    }
   }
 }
 

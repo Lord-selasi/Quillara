@@ -12,9 +12,9 @@ function formatUptime(seconds: number): string {
 }
 
 function statusBadge(code: number): string {
-  if (code >= 500) return 'bg-red-100 text-red-700'
-  if (code >= 400) return 'bg-yellow-100 text-yellow-700'
-  return 'bg-green-100 text-green-700'
+  if (code >= 500) return 'bg-red-900/30 text-red-400 border border-red-800/50'
+  if (code >= 400) return 'bg-yellow-900/30 text-yellow-400 border border-yellow-800/50'
+  return 'bg-emerald-900/30 text-emerald-400 border border-emerald-800/50'
 }
 
 interface StatCardProps {
@@ -26,19 +26,19 @@ interface StatCardProps {
 
 function StatCard({ label, value, sub, highlight }: StatCardProps) {
   return (
-    <div className={`rounded-xl border p-5 ${highlight ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white'}`}>
-      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">{label}</p>
-      <p className={`mt-1 text-3xl font-bold ${highlight ? 'text-red-600' : 'text-gray-900'}`}>
+    <div className={`rounded-xl border p-5 ${highlight ? 'border-red-800/60 bg-red-900/20' : 'border-slate-700 bg-slate-900'}`}>
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className={`mt-1 text-3xl font-bold ${highlight ? 'text-red-400' : 'text-slate-100'}`}>
         {value}
       </p>
-      {sub && <p className="mt-1 text-xs text-gray-400">{sub}</p>}
+      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
     </div>
   )
 }
 
 function StatusCodeBreakdown({ codes }: { codes: Record<string, number> }) {
   const sorted = Object.entries(codes).sort((a, b) => Number(a[0]) - Number(b[0]))
-  if (sorted.length === 0) return <p className="text-sm text-gray-400">No data yet</p>
+  if (sorted.length === 0) return <p className="text-sm text-slate-500">No data yet</p>
   return (
     <div className="flex flex-wrap gap-2">
       {sorted.map(([code, count]) => (
@@ -71,26 +71,26 @@ export default function Admin() {
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Monitor</h1>
-          <p className="mt-0.5 text-sm text-gray-400">
+          <h1 className="text-2xl font-bold text-slate-100">Monitor</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
             Last updated: {lastUpdated} · auto-refresh every 30s
           </p>
         </div>
         <button
           onClick={() => refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-600 shadow-sm hover:bg-gray-50 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-300 hover:bg-slate-700 disabled:opacity-50 transition"
         >
           {isFetching ? 'Refreshing…' : 'Refresh'}
         </button>
       </div>
 
       {isLoading && (
-        <p className="text-sm text-gray-400">Loading metrics…</p>
+        <p className="text-sm text-slate-500">Loading metrics…</p>
       )}
 
       {isError && (
-        <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
+        <div className="rounded-md border border-red-800/60 bg-red-900/20 px-4 py-3 text-sm text-red-400">
           Failed to load metrics.
         </div>
       )}
@@ -120,21 +120,21 @@ export default function Admin() {
           </div>
 
           {/* Status codes */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-3 font-semibold text-gray-900">Status Codes</h2>
+          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-100">Status Codes</h2>
             <StatusCodeBreakdown codes={data.status_codes} />
           </div>
 
           {/* Endpoint table */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-3 font-semibold text-gray-900">Endpoints</h2>
+          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-100">Endpoints</h2>
             {data.endpoints.length === 0 ? (
-              <p className="text-sm text-gray-400">No requests recorded yet</p>
+              <p className="text-sm text-slate-500">No requests recorded yet</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-400">
+                    <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
                       <th className="pb-2 pr-4 font-medium">Endpoint</th>
                       <th className="pb-2 pr-4 font-medium text-right">Requests</th>
                       <th className="pb-2 pr-4 font-medium text-right">Errors</th>
@@ -143,17 +143,17 @@ export default function Admin() {
                   </thead>
                   <tbody>
                     {data.endpoints.map((ep) => (
-                      <tr key={ep.endpoint} className="border-b border-gray-50 last:border-0">
-                        <td className="py-2 pr-4 font-mono text-gray-700">{ep.endpoint}</td>
-                        <td className="py-2 pr-4 text-right text-gray-900">{ep.request_count}</td>
+                      <tr key={ep.endpoint} className="border-b border-slate-800 last:border-0">
+                        <td className="py-2 pr-4 font-mono text-slate-400">{ep.endpoint}</td>
+                        <td className="py-2 pr-4 text-right text-slate-200">{ep.request_count}</td>
                         <td className="py-2 pr-4 text-right">
                           {ep.error_count > 0 ? (
-                            <span className="font-medium text-red-600">{ep.error_count}</span>
+                            <span className="font-medium text-red-400">{ep.error_count}</span>
                           ) : (
-                            <span className="text-gray-400">0</span>
+                            <span className="text-slate-600">0</span>
                           )}
                         </td>
-                        <td className="py-2 text-right text-gray-600">
+                        <td className="py-2 text-right text-slate-400">
                           {ep.avg_response_time_ms}ms
                         </td>
                       </tr>
@@ -165,18 +165,18 @@ export default function Admin() {
           </div>
 
           {/* Recent errors */}
-          <div className="rounded-xl border border-gray-200 bg-white p-5">
-            <h2 className="mb-3 font-semibold text-gray-900">
+          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-100">
               Recent Errors{' '}
-              <span className="ml-1 text-sm font-normal text-gray-400">(last 50)</span>
+              <span className="ml-1 text-sm font-normal text-slate-500">(last 50)</span>
             </h2>
             {data.recent_errors.length === 0 ? (
-              <p className="text-sm text-gray-400">No errors recorded</p>
+              <p className="text-sm text-slate-500">No errors recorded</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-400">
+                    <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
                       <th className="pb-2 pr-4 font-medium">Time</th>
                       <th className="pb-2 pr-4 font-medium">Method</th>
                       <th className="pb-2 pr-4 font-medium">Path</th>
@@ -185,12 +185,12 @@ export default function Admin() {
                   </thead>
                   <tbody>
                     {[...data.recent_errors].reverse().map((err, i) => (
-                      <tr key={i} className="border-b border-gray-50 last:border-0">
-                        <td className="py-2 pr-4 font-mono text-xs text-gray-500">
+                      <tr key={i} className="border-b border-slate-800 last:border-0">
+                        <td className="py-2 pr-4 font-mono text-xs text-slate-500">
                           {new Date(err.timestamp).toLocaleTimeString()}
                         </td>
-                        <td className="py-2 pr-4 font-mono text-gray-700">{err.method}</td>
-                        <td className="py-2 pr-4 font-mono text-gray-700">{err.path}</td>
+                        <td className="py-2 pr-4 font-mono text-slate-400">{err.method}</td>
+                        <td className="py-2 pr-4 font-mono text-slate-400">{err.path}</td>
                         <td className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusBadge(err.status_code)}`}>
                             {err.status_code}

@@ -1,214 +1,224 @@
+import asyncio
+import hashlib
 import secrets
+import time
 from datetime import timedelta, datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse, Token, ChangePassword, ForgotPassword, ResetPassword
+from app.schemas.user import UserCreate, UserResponse, ChangePassword, ForgotPassword, ResetPassword
 from app.core.security import (
     get_password_hash,
     verify_password,
     create_access_token,
     get_current_user,
+    revoke_token_from_request,
 )
-from app.core.rate_limiter import login_rate_limit
+from app.core.rate_limiter import login_rate_limit, register_rate_limit, forgot_rate_limit
 from app.config import settings
 
 router = APIRouter()
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register(user_data: UserCreate, db: Session = Depends(get_db)):
+# Minimum response time for forgot-password to prevent email enumeration via timing.
+_FORGOT_PASSWORD_MIN_LATENCY = 0.25
 
-    
-      # Function to  check if email or username already exist
-    existing_email = db.query(User).filter(User.email == user_data.email).first()
-    if existing_email:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered"
-        )
-    
-    existing_username = db.query(User).filter(User.username == user_data.username).first()
-    if existing_username:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Username already taken"
-        )
-    
-    
-    # Hash the password
-    hashed_password = get_password_hash(user_data.password)
-    
-    # Create new user
+
+@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED,
+             dependencies=[Depends(register_rate_limit)])
+async def register(user_data: UserCreate, db: Session = Depends(get_db)):
+    # Pre-check for cleaner error messages (still protected by unique constraint below)
+    if db.query(User).filter(User.email == user_data.email).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
+    if db.query(User).filter(User.username == user_data.username).first():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
+
     new_user = User(
         email=user_data.email,
         username=user_data.username,
-        hashed_password=hashed_password
+        hashed_password=get_password_hash(user_data.password),
     )
-    
     db.add(new_user)
-    db.commit()
-    db.refresh(new_user)  
-    
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
+    db.refresh(new_user)
     return new_user
 
-@router.post("/login", response_model=Token, dependencies=[Depends(login_rate_limit)])
+
+@router.post("/login", dependencies=[Depends(login_rate_limit)])
 async def login(
+    response: Response,
     form_data: OAuth2PasswordRequestForm = Depends(),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
     if not form_data.username or not form_data.password:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Username and password are required"
+            detail="Username and password are required",
         )
     if len(form_data.username) > 255 or len(form_data.password) > 72:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Invalid credentials"
+            detail="Invalid credentials",
         )
 
-    # Find user by email or username
     user = db.query(User).filter(
         (User.email == form_data.username) | (User.username == form_data.username)
     ).first()
-    
-    # Check if user exists and password is correct
-    if not user or not verify_password(form_data.password, user.hashed_password):
+
+    # Check active status before password verification — but use the same error
+    # message to avoid revealing whether the account exists or is disabled.
+    if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email/username or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
-    # Check if user is active
-    if not user.is_active:
+
+    if not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive"
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email/username or password",
+            headers={"WWW-Authenticate": "Bearer"},
         )
-    
-    # Create access token
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+
     access_token = create_access_token(
         data={"sub": str(user.id), "username": user.username},
-        expires_delta=access_token_expires
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        token_version=user.token_version,
     )
-    
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-    }
 
+    cookie_max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        httponly=True,
+        secure=settings.COOKIE_SECURE,
+        samesite="strict",
+        path="/",
+        max_age=cookie_max_age,
+    )
+    # csrf_token is intentionally JS-readable (not httpOnly) so the frontend
+    # can read it and send it back as X-CSRF-Token on mutating requests.
+    response.set_cookie(
+        key="csrf_token",
+        value=secrets.token_urlsafe(32),
+        httponly=False,
+        secure=settings.COOKIE_SECURE,
+        samesite="strict",
+        path="/",
+        max_age=cookie_max_age,
+    )
+    return {"message": "Login successful"}
+
+
+@router.post("/logout")
+async def logout(request: Request, response: Response):
+    await revoke_token_from_request(request)
+    response.delete_cookie(key="access_token", httponly=True, secure=settings.COOKIE_SECURE, samesite="strict", path="/")
+    response.delete_cookie(key="csrf_token", httponly=False, secure=settings.COOKIE_SECURE, samesite="strict", path="/")
+    return {"message": "Logged out successfully"}
 
 
 @router.post("/change-password")
 async def change_password(
+    request: Request,
     password_data: ChangePassword,
     current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ):
-    
-    # Verify old password is correct
     if not verify_password(password_data.old_password, current_user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Incorrect old password"
-        )
-    
-    # Check that new password is different from old
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Incorrect old password")
+
     if password_data.old_password == password_data.new_password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="New password must be different from old password"
-        )
-    
-    #  Hash the new password
-    new_hashed_password = get_password_hash(password_data.new_password)
-    
-    # Step 4: Update user in database
-    current_user.hashed_password = new_hashed_password
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="New password must be different from old password")
+
+    current_user.hashed_password = get_password_hash(password_data.new_password)
+    current_user.reset_token = None
+    current_user.reset_token_expires_at = None
+    # Increment token_version to invalidate ALL existing sessions across all devices.
+    current_user.token_version = (current_user.token_version or 0) + 1
     db.commit()
-    
-    # Step 5: Return success message
-    return {
-        "message": "Password changed successfully",
-        "status": "success"
-    }
+
+    # Also denylist the current token for immediate revocation.
+    await revoke_token_from_request(request)
+
+    return {"message": "Password changed successfully", "status": "success"}
+
 
 @router.get("/me", response_model=UserResponse)
 async def get_current_user_info(current_user: User = Depends(get_current_user)):
     return current_user
 
 
-@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED,
+             dependencies=[Depends(forgot_rate_limit)])
 async def forgot_password(
     data: ForgotPassword,
     request: Request,
     db: Session = Depends(get_db),
 ):
+    _start = time.monotonic()
+
     user = db.query(User).filter(User.email == data.email).first()
 
-    # Always return 202 — never reveal whether an email exists
-    if not user or not user.is_active:
-        return {"message": "If that email is registered, a reset link has been sent."}
+    if user and user.is_active:
+        token = secrets.token_urlsafe(32)
+        user.reset_token = hashlib.sha256(token.encode()).hexdigest()
+        user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.RESET_TOKEN_EXPIRE_MINUTES
+        )
+        db.commit()
 
-    token = secrets.token_urlsafe(32)
-    user.reset_token = token
-    user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(
-        minutes=settings.RESET_TOKEN_EXPIRE_MINUTES
-    )
-    db.commit()
+        reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
+        arq_pool = request.app.state.arq_pool
+        await arq_pool.enqueue_job(
+            "send_password_reset_email",
+            user.email,
+            user.username,
+            reset_url,
+        )
 
-    reset_url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-
-    arq_pool = request.app.state.arq_pool
-    await arq_pool.enqueue_job(
-        "send_password_reset_email",
-        user.email,
-        user.username,
-        reset_url,
-    )
+    # Constant-time response: equalize latency for known vs unknown emails
+    # to prevent enumeration via response timing.
+    elapsed = time.monotonic() - _start
+    await asyncio.sleep(max(0.0, _FORGOT_PASSWORD_MIN_LATENCY - elapsed))
 
     return {"message": "If that email is registered, a reset link has been sent."}
 
 
-@router.post("/reset-password", status_code=status.HTTP_200_OK)
+@router.post("/reset-password", status_code=status.HTTP_200_OK,
+             dependencies=[Depends(forgot_rate_limit)])
 async def reset_password(
     data: ResetPassword,
     db: Session = Depends(get_db),
 ):
-    user = (
-        db.query(User)
-        .filter(User.reset_token == data.token)
-        .first()
-    )
+    token_hash = hashlib.sha256(data.token.encode()).hexdigest()
+    user = db.query(User).filter(User.reset_token == token_hash).first()
 
     if not user or user.reset_token_expires_at is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset token.",
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token.")
 
     expires_at = user.reset_token_expires_at
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
 
     if datetime.now(timezone.utc) > expires_at:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired reset token.",
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired reset token.")
 
     user.hashed_password = get_password_hash(data.new_password)
     user.reset_token = None
     user.reset_token_expires_at = None
+    # Increment token_version to invalidate ALL existing sessions — prevents
+    # an attacker who initiated the reset from keeping their stolen session.
+    user.token_version = (user.token_version or 0) + 1
     db.commit()
 
     return {"message": "Password reset successfully. You can now log in."}
-
-
-

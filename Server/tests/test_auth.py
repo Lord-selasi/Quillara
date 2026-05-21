@@ -18,12 +18,11 @@ class TestRegister:
     def test_register_duplicate_email(self, client):
         data = unique_user()
         client.post("/api/v1/auth/register", json=data)
-        # Second attempt with same email but different username
         import uuid
         duplicate = {**data, "username": f"other_{uuid.uuid4().hex[:6]}"}
         res = client.post("/api/v1/auth/register", json=duplicate)
-        assert res.status_code == 400
-        assert "Email" in res.json()["detail"]
+        assert res.status_code == 409
+        assert res.json()["detail"] == "Account already exists"
 
     def test_register_duplicate_username(self, client):
         data = unique_user()
@@ -31,8 +30,8 @@ class TestRegister:
         import uuid
         duplicate = {**data, "email": f"other_{uuid.uuid4().hex[:6]}@test.com"}
         res = client.post("/api/v1/auth/register", json=duplicate)
-        assert res.status_code == 400
-        assert "Username" in res.json()["detail"]
+        assert res.status_code == 409
+        assert res.json()["detail"] == "Account already exists"
 
     def test_register_invalid_email(self, client):
         data = {**unique_user(), "email": "not-an-email"}
@@ -68,9 +67,9 @@ class TestLogin:
             headers={"Content-Type": "application/x-www-form-urlencoded"},
         )
         assert res.status_code == 200
-        body = res.json()
-        assert "access_token" in body
-        assert body["token_type"] == "bearer"
+        assert res.json()["message"] == "Login successful"
+        assert "access_token" in res.cookies
+        assert "csrf_token" in res.cookies
 
     def test_login_with_email(self, client, registered_user):
         res = client.post(
@@ -79,7 +78,7 @@ class TestLogin:
             headers={"Content-Type": "application/x-www-form-urlencoded"},
         )
         assert res.status_code == 200
-        assert "access_token" in res.json()
+        assert res.json()["message"] == "Login successful"
 
     def test_login_wrong_password(self, client, registered_user):
         res = client.post(
@@ -134,16 +133,18 @@ class TestMe:
 
 class TestChangePassword:
     def test_change_password_success(self, client):
-        # Create a fresh user to avoid interfering with shared auth_headers
-        data = unique_user()
-        client.post("/api/v1/auth/register", json=data)
+        from app.core.security import create_access_token
+        from datetime import timedelta
 
-        login_res = client.post(
-            "/api/v1/auth/login",
-            data={"username": data["username"], "password": data["password"]},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        data = unique_user()
+        reg_res = client.post("/api/v1/auth/register", json=data)
+        assert reg_res.status_code == 201
+        user_id = reg_res.json()["id"]
+
+        token = create_access_token(
+            data={"sub": str(user_id), "username": data["username"]},
+            expires_delta=timedelta(minutes=30),
         )
-        token = login_res.json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
 
         res = client.post(
@@ -209,6 +210,9 @@ class TestChangePassword:
 class TestAdminMetrics:
     def _admin_headers(self, client) -> dict:
         """Register a user, promote to admin, return auth headers."""
+        from app.core.security import create_access_token
+        from datetime import timedelta
+
         data = unique_user()
         client.post("/api/v1/auth/register", json=data)
         db = TestingSessionLocal()
@@ -216,14 +220,14 @@ class TestAdminMetrics:
             user = db.query(User).filter(User.email == data["email"]).first()
             user.is_admin = True
             db.commit()
+            user_id, username = user.id, user.username
         finally:
             db.close()
-        res = client.post(
-            "/api/v1/auth/login",
-            data={"username": data["username"], "password": data["password"]},
-            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        token = create_access_token(
+            data={"sub": str(user_id), "username": username},
+            expires_delta=timedelta(minutes=30),
         )
-        return {"Authorization": f"Bearer {res.json()['access_token']}"}
+        return {"Authorization": f"Bearer {token}"}
 
     def test_metrics_requires_auth(self, client):
         res = client.get("/api/v1/admin/metrics")
@@ -301,19 +305,27 @@ class TestForgotPassword:
 
 class TestResetPassword:
     def _register_and_get_token(self, client) -> tuple[dict, str]:
-        """Register a user, request a reset, return (user_data, reset_token)."""
+        """Register a user, set a known reset token directly in DB, return (user_data, plaintext_token)."""
+        import hashlib
+        import secrets
+        from datetime import datetime, timedelta, timezone
+
         data = unique_user()
         client.post("/api/v1/auth/register", json=data)
-        client.post("/api/v1/auth/forgot-password", json={"email": data["email"]})
+
+        plaintext = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(plaintext.encode()).hexdigest()
 
         db = TestingSessionLocal()
         try:
             user = db.query(User).filter(User.email == data["email"]).first()
-            token = user.reset_token
+            user.reset_token = token_hash
+            user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
+            db.commit()
         finally:
             db.close()
 
-        return data, token
+        return data, plaintext
 
     def test_reset_password_success(self, client):
         data, token = self._register_and_get_token(client)
@@ -344,7 +356,7 @@ class TestResetPassword:
             headers={"Content-Type": "application/x-www-form-urlencoded"},
         )
         assert login_res.status_code == 200
-        assert "access_token" in login_res.json()
+        assert login_res.json()["message"] == "Login successful"
 
     def test_reset_password_old_password_no_longer_works(self, client):
         data, token = self._register_and_get_token(client)
@@ -368,20 +380,22 @@ class TestResetPassword:
         data, token = self._register_and_get_token(client)
         client.post(
             "/api/v1/auth/reset-password",
-            json={
-                "token": token,
-                "new_password": "NewPass123",
-                "confirm_password": "NewPass123",
-            },
+            json={"token": token, "new_password": "NewPass123", "confirm_password": "NewPass123"},
         )
-        # Try again with the same token
+
+        # Verify DB state — token fields must be nulled after use
+        db = TestingSessionLocal()
+        try:
+            user = db.query(User).filter(User.email == data["email"]).first()
+            assert user.reset_token is None
+            assert user.reset_token_expires_at is None
+        finally:
+            db.close()
+
+        # Second attempt with the same token must be rejected
         res = client.post(
             "/api/v1/auth/reset-password",
-            json={
-                "token": token,
-                "new_password": "AnotherPass1",
-                "confirm_password": "AnotherPass1",
-            },
+            json={"token": token, "new_password": "AnotherPass1", "confirm_password": "AnotherPass1"},
         )
         assert res.status_code == 400
 
@@ -399,14 +413,20 @@ class TestResetPassword:
 
     def test_reset_password_expired_token_returns_400(self, client):
         """Manually expire the token and verify it is rejected."""
-        from datetime import datetime, timezone, timedelta
+        import hashlib
+        import secrets
+        from datetime import datetime, timedelta, timezone
 
-        data, token = self._register_and_get_token(client)
+        data = unique_user()
+        client.post("/api/v1/auth/register", json=data)
 
-        # Expire the token in the DB
+        plaintext = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(plaintext.encode()).hexdigest()
+
         db = TestingSessionLocal()
         try:
             user = db.query(User).filter(User.email == data["email"]).first()
+            user.reset_token = token_hash
             user.reset_token_expires_at = datetime.now(timezone.utc) - timedelta(seconds=1)
             db.commit()
         finally:
@@ -415,7 +435,7 @@ class TestResetPassword:
         res = client.post(
             "/api/v1/auth/reset-password",
             json={
-                "token": token,
+                "token": plaintext,
                 "new_password": "NewPass123",
                 "confirm_password": "NewPass123",
             },

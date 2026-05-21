@@ -7,7 +7,7 @@ services:
       - "8000:8000"
     env_file: ./Server/.env
     environment:
-      DATABASE_URL: postgresql://studyaid:studyaid@postgres:5432/studyaid
+      DATABASE_URL: postgresql://quillara:quillara@postgres:5432/quillara
       REDIS_URL: redis://redis:6379/0
       CLAMAV_HOST: clamd
     command: >
@@ -17,20 +17,26 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       clamd:
-        condition: service_started
+        condition: service_healthy
     volumes:
       - ./Server:/app
       - /app/.venv
       - /app/.cache
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   # ── ARQ Background Worker ────────────────────────────────────────────────────
   worker:
     build: ./Server
     env_file: ./Server/.env
     environment:
-      DATABASE_URL: postgresql://studyaid:studyaid@postgres:5432/studyaid
+      DATABASE_URL: postgresql://quillara:quillara@postgres:5432/quillara
       REDIS_URL: redis://redis:6379/0
       CLAMAV_HOST: clamd
     command: python -m arq app.worker.WorkerSettings
@@ -38,7 +44,7 @@ services:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
     volumes:
       - ./Server:/app
       - /app/.venv
@@ -53,21 +59,28 @@ services:
     ports:
       - "80:80"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
   # ── PostgreSQL + pgvector ─────────────────────────────────────────────────────
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: studyaid
-      POSTGRES_USER: studyaid
-      POSTGRES_PASSWORD: studyaid
+      POSTGRES_DB: quillara
+      POSTGRES_USER: quillara
+      POSTGRES_PASSWORD: quillara
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U studyaid"]
+      test: ["CMD-SHELL", "pg_isready -U quillara"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -77,12 +90,23 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   # ── ClamAV antivirus daemon ───────────────────────────────────────────────────
   clamd:
     image: clamav/clamav:latest
     ports:
       - "3310:3310"
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
 
 volumes:
   postgres_data:

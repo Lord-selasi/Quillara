@@ -13,7 +13,11 @@ export default function Alert({ message, type = 'error' }: AlertProps) {
   if (!message) return null
 
   return (
-    <div className={`rounded-lg border px-4 py-3 text-sm ${styles[type]}`}>
+    <div
+      role="alert"
+      aria-live={type === 'error' ? 'assertive' : 'polite'}
+      className={`rounded-lg border px-4 py-3 text-sm ${styles[type]}`}
+    >
       {message}
     </div>
   )

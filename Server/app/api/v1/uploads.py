@@ -3,7 +3,8 @@ from __future__ import annotations
 import logging
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -30,6 +31,7 @@ from app.schemas.document import (
     DocumentResponse,
     DocumentSectionResponse,
     DocumentSummaryResponse,
+    RelatedPaperResponse,
     UploadResponse,
 )
 from app.config import settings
@@ -72,9 +74,10 @@ async def upload_document(
             detail=f"File exceeds the maximum allowed size of {settings.MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)} MB.",
         )
 
-    # Validate and scan
+    # Validate and scan — runs synchronous libmagic + ClamAV in a threadpool
+    # to avoid blocking the async event loop during CPU/IO-heavy scanning.
     try:
-        detected_mime = validate_and_scan(raw, file.filename or "")
+        detected_mime = await run_in_threadpool(validate_and_scan, raw, file.filename or "")
     except VirusDetectedError as exc:
         logger.warning(f"Virus detected in upload from user_id={current_user.id}: {exc}")
         raise HTTPException(
@@ -147,7 +150,7 @@ async def upload_document(
     db.refresh(doc)
 
     try:
-        upload_file(raw, storage_key, detected_mime)
+        await run_in_threadpool(upload_file, raw, storage_key, detected_mime)
     except StorageError as exc:
         doc.status = DocumentStatus.failed
         doc.failure_reason = "Storage upload failed."
@@ -191,7 +194,7 @@ async def import_from_url(
     db: Session = Depends(get_db),
 ) -> UploadResponse:
     """
-    Import a paper directly from a URL.
+    Import a paper directly from a URL. Requires Pro plan.
 
     Accepted inputs:
       - arXiv abstract or PDF URL  (arxiv.org/abs/XXXX | arxiv.org/pdf/XXXX)
@@ -201,6 +204,14 @@ async def import_from_url(
     The fetched PDF is run through the same validation, dedup, quota, and
     processing pipeline as a regular file upload.
     """
+    _URL_IMPORT_TRIAL_LIMIT = 1
+    if current_user.plan != "pro":
+        if current_user.url_imports_used >= _URL_IMPORT_TRIAL_LIMIT:
+            raise HTTPException(
+                status_code=status.HTTP_402_PAYMENT_REQUIRED,
+                detail=f"trial_exhausted:url_import:{current_user.url_imports_used}:{_URL_IMPORT_TRIAL_LIMIT}",
+            )
+
     from app.processing.url_resolver import URLResolveError, resolve_url
 
     try:
@@ -299,6 +310,8 @@ async def import_from_url(
         )
 
     doc.status = DocumentStatus.processing
+    if current_user.plan != "pro":
+        current_user.url_imports_used = (current_user.url_imports_used or 0) + 1
     db.commit()
     db.refresh(doc)
 
@@ -314,10 +327,12 @@ async def import_from_url(
 
 @router.get("", response_model=List[DocumentResponse])
 def list_documents(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[DocumentResponse]:
-    """Return all non-pending documents for the authenticated user, newest first."""
+    """Return non-pending documents for the authenticated user, newest first."""
     docs = (
         db.query(Document)
         .filter(
@@ -329,6 +344,8 @@ def list_documents(
             ]),
         )
         .order_by(Document.created_at.desc())
+        .limit(limit)
+        .offset(offset)
         .all()
     )
     return [DocumentResponse.model_validate(d) for d in docs]
@@ -507,6 +524,66 @@ def update_citation(
     db.commit()
     db.refresh(citation)
     return CitationResponse.model_validate(citation)
+
+
+@router.get("/{document_id}/related-papers", response_model=List[RelatedPaperResponse])
+async def get_related_papers(
+    document_id: int,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> List[RelatedPaperResponse]:
+    """
+    Discover papers related to an uploaded document via Semantic Scholar.
+
+    Returns references, citations, and recommendations fetched in parallel and
+    cached per (title, DOI) for 30 minutes. Open-access papers are sorted first.
+    """
+    from app.processing.paper_discovery import fetch_related_papers
+
+    doc = (
+        db.query(Document)
+        .filter(
+            Document.id == document_id,
+            Document.user_id == current_user.id,
+            Document.status == DocumentStatus.ready,
+        )
+        .first()
+    )
+    if not doc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
+
+    citation = (
+        db.query(DocumentCitation)
+        .filter(DocumentCitation.document_id == document_id)
+        .first()
+    )
+    title = citation.title if citation else None
+    doi = citation.doi if citation else None
+
+    if not title and not doi:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Citation metadata (title or DOI) not yet available for this document.",
+        )
+
+    redis = getattr(request.app.state, "redis", None)
+    papers = await fetch_related_papers(title, doi, redis=redis)
+    return [
+        RelatedPaperResponse(
+            paper_id=p.paper_id,
+            title=p.title,
+            authors=p.authors,
+            year=p.year,
+            abstract=p.abstract,
+            citation_count=p.citation_count,
+            open_access_url=p.open_access_url,
+            doi=p.doi,
+            arxiv_id=p.arxiv_id,
+            relation=p.relation,
+        )
+        for p in papers
+    ]
 
 
 @router.get("/{document_id}/sections", response_model=List[DocumentSectionResponse])

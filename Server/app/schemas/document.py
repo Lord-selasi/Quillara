@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -71,3 +71,16 @@ class DocumentSectionResponse(BaseModel):
 class UploadResponse(BaseModel):
     message: str
     document: DocumentResponse
+
+
+class RelatedPaperResponse(BaseModel):
+    paper_id: str
+    title: str
+    authors: List[str]
+    year: Optional[int]
+    abstract: Optional[str]
+    citation_count: int
+    open_access_url: Optional[str]
+    doi: Optional[str]
+    arxiv_id: Optional[str]
+    relation: str  # 'reference' | 'citation' | 'recommendation'

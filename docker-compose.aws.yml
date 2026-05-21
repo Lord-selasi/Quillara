@@ -1,0 +1,72 @@
+# Production Docker Compose for EC2 deployment.
+#
+# Usage (from project root on EC2):
+#   docker compose -f docker-compose.aws.yml build
+#   docker compose -f docker-compose.aws.yml up -d
+#   docker compose -f docker-compose.aws.yml logs -f
+#
+# Requires .env.production in the project root.
+# Database is external (RDS) — no postgres container here.
+
+version: "3.9"
+
+x-api-base: &api-base
+  build:
+    context: ./Server
+    dockerfile: Dockerfile
+  env_file: .env.production
+  environment:
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # ── FastAPI ────────────────────────────────────────────────────────────────
+  api:
+    <<: *api-base
+    # Run migrations then start API with a single worker (t2.micro memory budget)
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"
+    ports:
+      # Bind to loopback only — Nginx proxies from outside
+      - "127.0.0.1:8000:8000"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8000/healthz || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 45s
+
+  # ── ARQ background worker ──────────────────────────────────────────────────
+  worker:
+    <<: *api-base
+    command: python -m arq app.worker.WorkerSettings
+    # Higher limit: worker loads the sentence-transformer model for embeddings
+    mem_limit: 600m
+
+  # ── Redis (rate limiting + job queue) ─────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Cap memory and evict LRU keys to protect the t2.micro
+    command: redis-server --maxmemory 200mb --maxmemory-policy allkeys-lru --save 60 1
+    volumes:
+      - redis_data:/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis_data:

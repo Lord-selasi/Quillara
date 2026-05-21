@@ -7,6 +7,35 @@ on:
     branches: [main]
 
 jobs:
+  # ── Frontend audit + build ─────────────────────────────────────────────────────
+  frontend:
+    name: Frontend audit & build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: Frontend
+
+      - name: Audit dependencies
+        # esbuild/vite moderate is dev-server only — not a production risk.
+        # Upgrade to Vite 8 separately once ecosystem stabilises.
+        run: npm audit --audit-level=high
+        working-directory: Frontend
+
+      - name: Build
+        run: npm run build
+        working-directory: Frontend
+
   # ── Test ──────────────────────────────────────────────────────────────────────
   test:
     name: Run test suite
@@ -33,34 +62,3 @@ jobs:
         run: pytest tests/ -v
         working-directory: Server
 
-  # ── Deploy to Railway ─────────────────────────────────────────────────────────
-  # Runs only on pushes to main after tests pass.
-  #
-  # Setup required (one-time):
-  #   1. Go to railway.app → your project → Settings → Tokens → create a token
-  #   2. Add it as a GitHub secret: Settings → Secrets → RAILWAY_TOKEN
-  #   3. Find your service IDs in Railway dashboard and add:
-  #      RAILWAY_SERVICE_API_ID and RAILWAY_SERVICE_WORKER_ID as secrets
-  deploy:
-    name: Deploy to Railway
-    needs: test
-    runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install Railway CLI
-        run: npm install -g @railway/cli
-
-      - name: Deploy API service
-        run: railway up --service ${{ secrets.RAILWAY_SERVICE_API_ID }} --detach
-        working-directory: Server
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-
-      - name: Deploy Worker service
-        run: railway up --service ${{ secrets.RAILWAY_SERVICE_WORKER_ID }} --detach
-        working-directory: Server
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

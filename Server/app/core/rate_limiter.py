@@ -147,6 +147,43 @@ async def login_rate_limit(request: Request) -> None:
         )
 
 
+_register_limiter = SlidingWindowLogLimiter(
+    max_requests=5,
+    window_seconds=3600,
+    namespace="register",
+)
+
+_forgot_limiter = SlidingWindowLogLimiter(
+    max_requests=5,
+    window_seconds=3600,
+    namespace="forgot",
+)
+
+
+async def register_rate_limit(request: Request) -> None:
+    redis = request.app.state.redis
+    key = get_identifier(request)
+    allowed, retry_after = await _register_limiter.check(key, redis)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many registration attempts. Try again in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+async def forgot_rate_limit(request: Request) -> None:
+    redis = request.app.state.redis
+    key = get_identifier(request)
+    allowed, retry_after = await _forgot_limiter.check(key, redis)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many requests. Try again in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
 # Per-user upload rate limiters — keyed on user_id, tiered by is_premium
 _upload_limiter_free = SlidingWindowLogLimiter(
     max_requests=settings.FREE_TIER_UPLOAD_RATE_REQUESTS,

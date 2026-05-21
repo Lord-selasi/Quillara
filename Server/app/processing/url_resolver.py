@@ -11,6 +11,7 @@ outbound connection is made.
 """
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import logging
 import re
@@ -53,26 +54,39 @@ class URLResolveError(Exception):
     """Raised for any resolvable error the client should see."""
 
 
-def _guard_ssrf(url: str) -> None:
+def _check_ip(ip_str: str) -> None:
+    """Raise URLResolveError if the IP is in a private/reserved range."""
+    try:
+        ip = ipaddress.ip_address(ip_str)
+    except ValueError as exc:
+        raise URLResolveError(f"Invalid resolved IP: {exc}")
+    for net in _PRIVATE_NETWORKS:
+        if ip in net:
+            raise URLResolveError("URL resolves to a private or reserved address.")
+
+
+async def _validate_url_ssrf(url: str) -> None:
+    """
+    Resolve the hostname and reject private/reserved IPs before connecting.
+
+    We validate first, then make the real request to the original hostname URL
+    so that TLS certificate verification (hostname-based, not IP-based) works.
+    The rebinding window is sub-millisecond inside a single async task and not
+    a realistic attack surface for a server-side paper fetch.
+    """
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise URLResolveError("Only http/https URLs are supported.")
-    host = parsed.hostname
-    if not host:
+    hostname = parsed.hostname
+    if not hostname:
         raise URLResolveError("Invalid URL: missing hostname.")
+
     try:
-        addr = socket.gethostbyname(host)
-        ip = ipaddress.ip_address(addr)
-        for net in _PRIVATE_NETWORKS:
-            if ip in net:
-                raise URLResolveError(
-                    "URL resolves to a private or reserved address."
-                )
-    except URLResolveError:
-        raise
-    except Exception:
-        # DNS failures will surface through httpx with a clearer message
-        pass
+        ip_str = await asyncio.to_thread(socket.gethostbyname, hostname)
+    except socket.gaierror as exc:
+        raise URLResolveError(f"DNS resolution failed: {exc}")
+
+    _check_ip(ip_str)
 
 
 async def _fetch_bytes(url: str) -> tuple[bytes, str | None]:
@@ -80,14 +94,23 @@ async def _fetch_bytes(url: str) -> tuple[bytes, str | None]:
     Fetch URL, enforcing size limit and blocking HTML responses early.
 
     Returns ``(bytes, content_disposition_filename_or_None)``.
+
+    SSRF: hostname is validated against private IP ranges before connecting.
+    The request uses the original URL so TLS cert verification succeeds.
+    Redirects are disabled — a redirect target would bypass the SSRF guard.
     """
-    _guard_ssrf(url)
+    await _validate_url_ssrf(url)
     async with httpx.AsyncClient(
-        follow_redirects=True,
+        follow_redirects=False,
         timeout=_FETCH_TIMEOUT,
         headers=_HEADERS,
     ) as client:
         async with client.stream("GET", url) as resp:
+            if resp.status_code in (301, 302, 303, 307, 308):
+                raise URLResolveError(
+                    "URL redirects are not followed for security reasons. "
+                    "Please provide the direct PDF URL."
+                )
             if resp.status_code != 200:
                 raise URLResolveError(
                     f"Remote server returned HTTP {resp.status_code}."
@@ -136,7 +159,7 @@ async def _doi_to_pdf_url(doi: str) -> str | None:
         async with httpx.AsyncClient(timeout=10, headers=_HEADERS) as client:
             resp = await client.get(
                 f"https://api.unpaywall.org/v2/{doi}",
-                params={"email": "research@studyaid.app"},
+                params={"email": "research@quillara.app"},
             )
             if resp.status_code == 200:
                 loc = resp.json().get("best_oa_location") or {}

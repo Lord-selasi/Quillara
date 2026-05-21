@@ -73,20 +73,25 @@ def mock_services(
         yield
 
 
-def _login(client, data: dict) -> dict:
-    res = client.post(
-        "/api/v1/auth/login",
-        data={"username": data["username"], "password": data["password"]},
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-    )
-    return {"Authorization": f"Bearer {res.json()['access_token']}"}
-
-
 def _new_user(client) -> dict:
     """Registers a fresh user and returns auth headers."""
+    from app.core.security import create_access_token
+    from datetime import timedelta
+    from tests.conftest import TestingSessionLocal
+    from app.models.user import User as UserModel
+
     data = unique_user()
     client.post("/api/v1/auth/register", json=data)
-    return _login(client, data)
+    db = TestingSessionLocal()
+    try:
+        user = db.query(UserModel).filter(UserModel.username == data["username"]).first()
+        token = create_access_token(
+            data={"sub": str(user.id), "username": user.username},
+            expires_delta=timedelta(minutes=60),
+        )
+    finally:
+        db.close()
+    return {"Authorization": f"Bearer {token}"}
 
 
 # ---------------------------------------------------------------------------
@@ -99,9 +104,7 @@ def upload_user(client):
     Fresh user scoped per test class — prevents document state from leaking
     across test classes.
     """
-    data = unique_user()
-    client.post("/api/v1/auth/register", json=data)
-    headers = _login(client, data)
+    headers = _new_user(client)
     return {"client": client, "headers": headers}
 
 

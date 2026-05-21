@@ -1,14 +1,23 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { tokenStore } from '@/store/auth'
+import { useCurrentUser } from '@/hooks/useAuth'
 import Navbar from './Navbar'
 import Footer from './Footer'
 
 export default function ProtectedRoute() {
   const location = useLocation()
+  const { data: user, isLoading, isError } = useCurrentUser()
 
-  if (!tokenStore.isAuthenticated()) {
-    return <Navigate to="/login" replace />
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-600 border-t-slate-200" />
+      </div>
+    )
+  }
+
+  if (isError || !user) {
+    return <Navigate to="/login" replace state={{ from: location }} />
   }
 
   return (

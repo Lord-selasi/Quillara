@@ -6,6 +6,7 @@ import { extractErrorMessage } from '@/lib/utils'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
 import Alert from '@/components/ui/Alert'
+import { Skeleton } from '@/components/ui/Skeleton'
 
 const schema = z
   .object({
@@ -26,7 +27,7 @@ const schema = z
 type FormValues = z.infer<typeof schema>
 
 export default function Settings() {
-  const { data: user } = useCurrentUser()
+  const { data: user, isLoading: userLoading } = useCurrentUser()
 
   const {
     register,
@@ -58,7 +59,11 @@ export default function Settings() {
           ].map(({ label, value }) => (
             <div key={label}>
               <p className="text-xs font-medium uppercase tracking-widest text-slate-500">{label}</p>
-              <p className="mt-1 text-sm text-slate-200">{value}</p>
+              {userLoading ? (
+                <Skeleton className="mt-1 h-4 w-32" />
+              ) : (
+                <p className="mt-1 text-sm text-slate-200">{value}</p>
+              )}
             </div>
           ))}
         </div>

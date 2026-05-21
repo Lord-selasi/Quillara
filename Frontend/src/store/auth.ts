@@ -1,16 +1,16 @@
-const TOKEN_KEY = 'studyaid_token'
+// Auth state tracked in memory only. The actual token lives in an httpOnly
+// cookie managed by the browser — never accessible to JavaScript.
+// State is initialised to false; ProtectedRoute validates via /me on mount.
+let _authenticated = false
 
 export const tokenStore = {
-  get(): string | null {
-    return localStorage.getItem(TOKEN_KEY)
+  isAuthenticated(): boolean {
+    return _authenticated
   },
-  set(token: string): void {
-    localStorage.setItem(TOKEN_KEY, token)
+  setAuthenticated(value: boolean): void {
+    _authenticated = value
   },
   clear(): void {
-    localStorage.removeItem(TOKEN_KEY)
-  },
-  isAuthenticated(): boolean {
-    return !!localStorage.getItem(TOKEN_KEY)
+    _authenticated = false
   },
 }

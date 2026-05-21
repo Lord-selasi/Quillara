@@ -9,9 +9,9 @@ const QUERY_KEY = ['uploads']
 const PROCESSING_POLL_LIMIT_MS = 10 * 60 * 1000
 
 export function useDocuments() {
-  return useQuery({
+  return useQuery<Document[]>({
     queryKey: QUERY_KEY,
-    queryFn: uploadsApi.list,
+    queryFn: () => uploadsApi.list(),
     refetchInterval: (query) => {
       const docs: Document[] = query.state.data ?? []
       const now = Date.now()
@@ -98,5 +98,15 @@ export function useUpdateCitation(id: number) {
     onSuccess: (updated) => {
       queryClient.setQueryData([...QUERY_KEY, id, 'citation'], updated)
     },
+  })
+}
+
+export function useRelatedPapers(id: number, enabled: boolean) {
+  return useQuery({
+    queryKey: [...QUERY_KEY, id, 'related-papers'],
+    queryFn: () => uploadsApi.getRelatedPapers(id),
+    enabled,
+    staleTime: 30 * 60 * 1000, // mirror the 30-min server-side cache
+    retry: false,
   })
 }

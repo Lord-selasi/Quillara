@@ -72,8 +72,9 @@ def validate_and_scan(file_bytes: bytes, declared_filename: str) -> str:
     parser_name = _PARSERS[detected_mime]
     globals()[parser_name](file_bytes)
 
-    # 5. ClamAV scan
-    _scan_with_clamav(file_bytes)
+    # 5. ClamAV scan (skipped when CLAMAV_ENABLED=False, e.g. local dev)
+    if settings.CLAMAV_ENABLED:
+        _scan_with_clamav(file_bytes)
 
     return detected_mime
 
@@ -126,9 +127,8 @@ def _scan_with_clamav(file_bytes: bytes) -> None:
     """
     Stream file bytes to the ClamAV daemon via TCP.
 
-    Fail-open on connection errors: if ClamAV is unreachable we log a warning
-    and allow the upload. This prevents ClamAV downtime from blocking all uploads.
-    Change to fail-closed by re-raising the exception if your threat model requires it.
+    Fail-closed: if ClamAV is unreachable the upload is rejected. This prevents
+    malware from slipping through during ClamAV downtime or restarts.
     """
     try:
         cd = pyclamd.ClamdNetworkSocket(
@@ -145,5 +145,5 @@ def _scan_with_clamav(file_bytes: bytes) -> None:
     except VirusDetectedError:
         raise
     except Exception as exc:
-        # Fail-open: ClamAV unavailable should not block legitimate uploads
-        logger.error(f"ClamAV scan unavailable: {exc}")
+        logger.error("ClamAV scan unavailable: %s", exc)
+        raise FileValidationError("File upload is temporarily unavailable. Please try again shortly.")

@@ -1,4 +1,4 @@
-from sqlalchemy import String, Boolean, func
+from sqlalchemy import String, Boolean, Integer, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import DateTime
 from app.db.base import Base
@@ -14,6 +14,14 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     is_premium: Mapped[bool] = mapped_column(Boolean, default=False)
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False)
+    token_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # Billing
+    plan: Mapped[str] = mapped_column(String(16), nullable=False, default="free", server_default="free")
+    stripe_customer_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True, unique=True, index=True)
+    # Lifetime trial quotas for pro features (free tier only; ignored once on Pro)
+    url_imports_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    gap_sessions_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    mentor_sessions_used: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     created_at: Mapped[DateTime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -31,6 +39,12 @@ class User(Base):
 
     documents: Mapped[List["Document"]] = relationship(
         "Document", back_populates="user", cascade="all, delete-orphan"
+    )
+    chat_sessions: Mapped[List["ChatSession"]] = relationship(
+        "ChatSession", back_populates="user", cascade="all, delete-orphan"
+    )
+    subscription: Mapped[Optional["Subscription"]] = relationship(
+        "Subscription", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
 
     def __repr__(self):

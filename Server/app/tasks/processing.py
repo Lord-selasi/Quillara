@@ -171,6 +171,12 @@ async def process_document(ctx: dict, document_id: int) -> None:
 _SUMMARIZE_SEMAPHORE: asyncio.Semaphore | None = None
 
 
+def init_semaphore() -> None:
+    """Call once from worker startup() to bind the semaphore to the event loop."""
+    global _SUMMARIZE_SEMAPHORE
+    _SUMMARIZE_SEMAPHORE = asyncio.Semaphore(5)
+
+
 def _get_semaphore() -> asyncio.Semaphore:
     global _SUMMARIZE_SEMAPHORE
     if _SUMMARIZE_SEMAPHORE is None:

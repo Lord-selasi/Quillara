@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import Integer, ForeignKey, Text, String
+from sqlalchemy import Integer, ForeignKey, Index, Text, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import DateTime
 
@@ -10,6 +10,9 @@ from app.db.base import Base
 
 class DocumentSection(Base):
     __tablename__ = "document_sections"
+    __table_args__ = (
+        Index("ix_sections_document_id_section_index", "document_id", "section_index"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     document_id: Mapped[int] = mapped_column(

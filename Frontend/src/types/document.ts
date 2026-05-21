@@ -57,3 +57,16 @@ export interface CitationUpdate {
   doi?: string | null
   url?: string | null
 }
+
+export interface RelatedPaper {
+  paper_id: string
+  title: string
+  authors: string[]
+  year: number | null
+  abstract: string | null
+  citation_count: number
+  open_access_url: string | null
+  doi: string | null
+  arxiv_id: string | null
+  relation: 'reference' | 'citation' | 'recommendation'
+}

@@ -81,3 +81,83 @@ Key architectural choices and the reasoning behind them.
 **Why:** Citation formatting is deterministic string manipulation that requires no server-side state. Moving it to the backend would add an API endpoint, a request round-trip, and test surface for no benefit.
 
 **Tradeoff:** Citation formatting logic is duplicated if a mobile app or third-party integration ever needs it. At that point, a shared utility package would be the right abstraction.
+
+---
+
+## Cookie-based auth over Bearer token in Authorization header
+
+**Decision:** Store the JWT in an `HttpOnly` cookie rather than returning it in the response body for the client to store in `localStorage` or memory.
+
+**Why:** `HttpOnly` cookies are inaccessible to JavaScript, eliminating the XSS exfiltration vector that affects `localStorage`-stored tokens. The `SameSite=Strict` attribute and CSRF double-submit pattern together prevent CSRF abuse of the automatic cookie attachment.
+
+**Tradeoff:** Requires CSRF protection on mutating endpoints. Bearer-token clients (mobile apps, CLI tools) cannot use the cookie flow and would need a separate token endpoint.
+
+---
+
+## CSRF: double-submit cookie pattern with pre-auth exemptions
+
+**Decision:** Implement CSRF protection as a double-submit cookie: the server sets a `csrf_token` cookie (readable by JS), and mutating requests must echo it in the `X-CSRF-Token` header. Pre-auth endpoints (`/auth/login`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`) are unconditionally exempt.
+
+**Why:** The double-submit pattern is stateless — no server-side token store is needed. Pre-auth endpoints are unauthenticated by definition: no `access_token` cookie exists at that point, so CSRF has no power (there is no privileged session to forge a request against). Exempting them prevents false 403s during login/register flows while preserving the protection where it actually matters.
+
+**Tradeoff:** Requests that carry a `Bearer` token in the `Authorization` header are also exempt (API clients). The CSRF check is only meaningful when the browser's automatic cookie attachment is the attack vector.
+
+---
+
+## SSRF mitigation: validate-then-original-URL over DNS pinning
+
+**Decision:** For URL imports, resolve the hostname to an IP, validate that IP is not in a private/loopback/link-local range (SSRF check), then discard the IP and fetch using the original hostname URL.
+
+**Why:** The alternative — substituting the resolved IP into the URL — causes TLS certificate verification failures for every HTTPS URL because the SNI hostname no longer matches the IP in the URL. In practice, DNS rebinding attacks complete in seconds and the server fetch completes in milliseconds, so the rebinding window between validation and fetch is negligible in a server-side context.
+
+**Tradeoff:** Theoretically a fast DNS rebind could swap the IP between validation and fetch. Mitigated by: (1) the sub-second fetch window, (2) redirect following is disabled (one DNS lookup only), and (3) the threat model for an academic paper importer is low.
+
+---
+
+## ClamAV fail-closed with `CLAMAV_ENABLED` toggle
+
+**Decision:** If ClamAV is unreachable, uploads are rejected (fail-closed) rather than allowed through. A `CLAMAV_ENABLED=False` flag bypasses scanning entirely for local development.
+
+**Why:** Failing open would allow malware uploads during any ClamAV downtime or restart window. The toggle exists because running ClamAV locally is heavyweight and unnecessary in development where real uploads are not happening.
+
+**Tradeoff:** `CLAMAV_ENABLED=False` must never be set in production. This is enforced by documentation and the `.env.example` default of `True`.
+
+---
+
+## Vite proxy for CORS elimination in development
+
+**Decision:** In local development, `VITE_API_BASE_URL` is left empty so all API requests route through the Vite dev server proxy (`/api → http://localhost:8000`). The browser sees all requests as same-origin.
+
+**Why:** Configuring CORS for every developer machine variation (IPv4 vs IPv6 loopback, varying ports) is fragile and error-prone. The proxy makes CORS entirely irrelevant in dev without changing backend CORS configuration. Production still uses a separate domain with explicit `ALLOWED_ORIGINS`.
+
+**Tradeoff:** The proxy introduces a slight dev-only difference in the network path. Bugs that only manifest under cross-origin conditions (e.g. cookie `SameSite` mismatches) require testing against a staging environment.
+
+---
+
+## Cursor-based pagination for chat messages
+
+**Decision:** Chat history is paginated using `before_id` (a message ID cursor) rather than `offset`/`page`.
+
+**Why:** Offset pagination is unstable when new messages arrive — a new message inserted before the offset shifts every subsequent page. Cursor pagination anchors to a specific message ID and is stable regardless of concurrent writes.
+
+**Tradeoff:** Random-access page jumps ("go to page 5") are not possible with cursor pagination. Not needed for a linear chat history UI.
+
+---
+
+## Redis cache for related paper discovery (Semantic Scholar)
+
+**Decision:** Cache Semantic Scholar API responses in Redis with a TTL, keyed by paper title.
+
+**Why:** Related paper results for a given paper title are stable over hours/days. Hitting the Semantic Scholar API on every request adds latency (~300–800 ms) and risks rate limiting. Redis TTL-based caching eliminates both concerns for repeated lookups.
+
+**Tradeoff:** Cached results may be stale if a paper receives new citations during the TTL window. Acceptable for a discovery feature where freshness is not critical.
+
+---
+
+## localStorage for chat draft persistence
+
+**Decision:** In-progress chat messages are persisted to `localStorage` keyed by session ID, so drafts survive page refresh.
+
+**Why:** Losing a half-written message on accidental navigation is a significant UX friction point. `localStorage` persistence is zero-cost server-side and requires no API changes.
+
+**Tradeoff:** Drafts are not synced across devices or browsers. Acceptable for a single-session research tool.

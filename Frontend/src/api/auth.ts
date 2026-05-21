@@ -1,7 +1,6 @@
 import api from './axios'
 import type {
   User,
-  Token,
   RegisterPayload,
   LoginPayload,
   ChangePasswordPayload,
@@ -15,15 +14,20 @@ export const authApi = {
     return res.data
   },
 
-  async login(data: LoginPayload): Promise<Token> {
-    // FastAPI's OAuth2PasswordRequestForm requires form-encoded body
+  async login(data: LoginPayload): Promise<{ message: string }> {
+    // FastAPI's OAuth2PasswordRequestForm requires form-encoded body.
+    // The server sets an httpOnly cookie — no token in the response body.
     const form = new URLSearchParams()
     form.append('username', data.username)
     form.append('password', data.password)
-    const res = await api.post<Token>('/auth/login', form, {
+    const res = await api.post<{ message: string }>('/auth/login', form, {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     })
     return res.data
+  },
+
+  async logout(): Promise<void> {
+    await api.post('/auth/logout')
   },
 
   async me(): Promise<User> {

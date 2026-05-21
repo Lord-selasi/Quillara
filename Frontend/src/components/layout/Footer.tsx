@@ -6,7 +6,7 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-between gap-4 py-5 sm:flex-row">
           <Link to="/dashboard" className="font-display text-sm font-semibold text-white">
-            StudyAid
+            Quillara
           </Link>
           <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-slate-500">
             <Link to="/dashboard" className="transition hover:text-slate-300">Dashboard</Link>
@@ -14,7 +14,7 @@ export default function Footer() {
             <Link to="/settings" className="transition hover:text-slate-300">Settings</Link>
           </nav>
           <p className="text-xs text-slate-600">
-            © {new Date().getFullYear()} StudyAid. All rights reserved.
+            © {new Date().getFullYear()} Quillara. All rights reserved.
           </p>
         </div>
       </div>

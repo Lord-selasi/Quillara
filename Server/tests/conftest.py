@@ -2,7 +2,7 @@ import os
 import uuid
 
 # Must be set before any app imports so pydantic-settings loads these values
-os.environ.setdefault("DATABASE_URL", "sqlite:///./test_studyaid.db")
+os.environ.setdefault("DATABASE_URL", "sqlite:///./test_quillara.db")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-minimum-32-chars-here!!")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
 
@@ -17,7 +17,7 @@ from app.db.base import Base
 from app.db.session import get_db
 from app.models.document import Document, DocumentStatus
 
-TEST_DATABASE_URL = "sqlite:///./test_studyaid.db"
+TEST_DATABASE_URL = "sqlite:///./test_quillara.db"
 
 engine = create_engine(
     TEST_DATABASE_URL,
@@ -66,6 +66,11 @@ def make_mock_redis():
     redis.pipeline = MagicMock(return_value=pipeline)
     redis.zrem = AsyncMock()
     redis.zrange = AsyncMock(return_value=[])
+    # JWT denylist — return 0 (not blocked) so auth tests pass
+    redis.exists = AsyncMock(return_value=0)
+    redis.setex = AsyncMock(return_value=True)
+    # Orphan reaper lock — return True (acquired) so startup reaper runs in tests
+    redis.set = AsyncMock(return_value=True)
     return redis
 
 
@@ -86,8 +91,8 @@ def client():
             with TestClient(app) as c:
                 yield c
     Base.metadata.drop_all(bind=engine)
-    if os.path.exists("./test_studyaid.db"):
-        os.remove("./test_studyaid.db")
+    if os.path.exists("./test_quillara.db"):
+        os.remove("./test_quillara.db")
 
 
 def unique_user() -> dict:
@@ -110,14 +115,26 @@ def registered_user(client):
 
 @pytest.fixture(scope="session")
 def auth_headers(client, registered_user):
-    response = client.post(
-        "/api/v1/auth/login",
-        data={
-            "username": registered_user["username"],
-            "password": registered_user["password"],
-        },
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    # Login sets the httpOnly cookie; generate a Bearer token directly for
+    # explicit header-based auth since TestClient cookie jars are shared.
+    from app.core.security import create_access_token
+    from datetime import timedelta
+
+    token = create_access_token(
+        data={"sub": str(registered_user["id"]), "username": registered_user["username"]},
+        expires_delta=timedelta(minutes=60),
     )
-    assert response.status_code == 200
-    token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def _reset_client_cookies(client):
+    """Clear the shared TestClient cookie jar after every test.
+
+    The session-scoped client retains cookies set by login endpoints, which
+    causes later tests to authenticate as the wrong user (cookie beats Bearer
+    in get_current_user). Clearing after each test gives every test a clean
+    slate without sacrificing the speed benefit of a single shared client.
+    """
+    yield
+    client.cookies.clear()

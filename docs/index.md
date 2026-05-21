@@ -1,6 +1,6 @@
-# StudyAid
+# Quillara
 
-StudyAid is a web application that lets researchers upload thesis papers, receive AI-generated per-chapter summaries, and produce citations in standard academic formats.
+Quillara is a web application that lets researchers upload thesis papers, receive AI-generated per-chapter summaries, and produce citations in standard academic formats.
 
 ---
 

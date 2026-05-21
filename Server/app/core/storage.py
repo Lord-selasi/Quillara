@@ -1,3 +1,4 @@
+import functools
 import uuid
 import logging
 from pathlib import Path
@@ -11,8 +12,9 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 
+@functools.lru_cache(maxsize=1)
 def _r2_client():
-    """Build a boto3 S3 client pointed at Cloudflare R2."""
+    """Singleton boto3 S3 client pointed at Cloudflare R2. Thread-safe; created once."""
     endpoint = f"https://{settings.R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
     return boto3.client(
         "s3",

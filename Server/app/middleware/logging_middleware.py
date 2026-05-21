@@ -9,7 +9,7 @@ from slowapi.util import get_remote_address
 
 from app.core.metrics import metrics_collector
 
-logger = logging.getLogger("studyaid.access")
+logger = logging.getLogger("quillara.access")
 
 
 class LoggingMetricsMiddleware(BaseHTTPMiddleware):

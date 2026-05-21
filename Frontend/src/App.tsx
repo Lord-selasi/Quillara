@@ -1,24 +1,41 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AnimatePresence } from 'framer-motion'
 import { Toaster } from 'sonner'
+import ErrorBoundary from '@/components/ErrorBoundary'
 import ProtectedRoute from '@/components/layout/ProtectedRoute'
 import Landing from '@/pages/Landing'
 import Login from '@/pages/Login'
 import Register from '@/pages/Register'
 import Dashboard from '@/pages/Dashboard'
 import Uploads from '@/pages/Uploads'
+import Chat from '@/pages/Chat'
 import Settings from '@/pages/Settings'
+import Billing from '@/pages/Billing'
 import Admin from '@/pages/Admin'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import { useCurrentUser } from '@/hooks/useAuth'
+import { identifyUser, resetUser, capturePageview } from '@/lib/monitoring'
 
 function AdminRoute() {
   const { data: user, isLoading } = useCurrentUser()
   if (isLoading) return null
   if (!user?.is_admin) return <Navigate to="/dashboard" replace />
   return <Outlet />
+}
+
+function MonitoringSync() {
+  const { data: user } = useCurrentUser()
+  useEffect(() => {
+    if (user) {
+      identifyUser(user.id, user.username)
+    } else {
+      resetUser()
+    }
+  }, [user?.id])
+  return null
 }
 
 const queryClient = new QueryClient({
@@ -32,6 +49,10 @@ const queryClient = new QueryClient({
 
 function AnimatedRoutes() {
   const location = useLocation()
+
+  useEffect(() => {
+    capturePageview()
+  }, [location.pathname])
 
   return (
     <AnimatePresence mode="wait" initial={false}>
@@ -47,14 +68,24 @@ function AnimatedRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/uploads" element={<Uploads />} />
+          <Route path="/chat" element={<Chat />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/billing" element={<Billing />} />
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<Admin />} />
           </Route>
         </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* 404 */}
+        <Route path="*" element={
+          <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+            <div className="text-center">
+              <h1 className="text-6xl font-bold text-slate-100 mb-4">404</h1>
+              <p className="text-slate-400 mb-6">Page not found</p>
+              <a href="/" className="text-indigo-400 hover:text-indigo-300 underline text-sm">Go home</a>
+            </div>
+          </div>
+        } />
       </Routes>
     </AnimatePresence>
   )
@@ -72,7 +103,10 @@ export default function App() {
             style: { background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0' },
           }}
         />
-        <AnimatedRoutes />
+        <ErrorBoundary>
+          <MonitoringSync />
+          <AnimatedRoutes />
+        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   )

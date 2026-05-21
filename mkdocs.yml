@@ -1,6 +1,6 @@
-site_name: StudyAid
-site_description: Technical documentation for the StudyAid platform
-site_author: StudyAid
+site_name: Quillara
+site_description: Technical documentation for the Quillara platform
+site_author: Quillara
 
 theme:
   name: material

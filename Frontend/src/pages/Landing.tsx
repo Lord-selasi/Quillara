@@ -1,66 +1,89 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { Upload, Sparkles, BookOpen, Quote, ArrowRight, FileText, Zap } from 'lucide-react'
+import {
+  Upload, Sparkles, BookOpen, Quote, ArrowRight,
+  FileText, Zap, MessageSquare, Globe, Brain, Search,
+} from 'lucide-react'
 
-const features = [
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  show: (i: number) => ({
+    opacity: 1, y: 0,
+    transition: { duration: 0.5, ease: 'easeOut' as const, delay: i * 0.08 },
+  }),
+}
+
+const chatModes = [
   {
-    icon: Upload,
-    title: 'Upload any paper',
-    description: 'PDF or DOCX up to 25 MB. Chapters and sections are detected automatically across thesis, journal, and conference formats.',
+    icon: MessageSquare,
+    title: 'Deep Research Chat',
+    desc: 'Ask anything about your uploaded papers. Every answer is grounded in your own library — with cited source passages, not hallucinations.',
     accent: 'text-violet-400',
-    border: 'group-hover:border-violet-500/50',
-    glow: 'group-hover:shadow-violet-500/10',
+    bg: 'bg-violet-900/20 border-violet-700/30',
   },
   {
-    icon: Sparkles,
-    title: 'Per-section AI summaries',
-    description: 'Every section is summarised individually — methods, results, discussion — so you grasp key contributions without reading cover to cover.',
+    icon: Search,
+    title: 'Gap Analysis',
+    desc: 'Surface the blind spots. AI scans your literature and highlights unexplored angles, conflicting findings, and open questions worth pursuing.',
     accent: 'text-cyan-400',
-    border: 'group-hover:border-cyan-500/50',
-    glow: 'group-hover:shadow-cyan-500/10',
+    bg: 'bg-cyan-900/20 border-cyan-700/30',
   },
   {
-    icon: BookOpen,
-    title: 'Chapter navigation',
-    description: 'Step through chapters one by one. Each section is labelled with its original heading so you never lose your place in the paper.',
+    icon: Brain,
+    title: 'AI Research Mentor',
+    desc: 'Think out loud with an AI that understands your papers. Refine your methodology, stress-test your argument, and get structured direction.',
     accent: 'text-violet-400',
-    border: 'group-hover:border-violet-500/50',
-    glow: 'group-hover:shadow-violet-500/10',
-  },
-  {
-    icon: Quote,
-    title: 'Instant citations',
-    description: 'Generate a ready-to-paste citation in APA 7th, MLA 9th, Chicago 17th, Harvard, IEEE, or Vancouver — pulled from extracted metadata.',
-    accent: 'text-cyan-400',
-    border: 'group-hover:border-cyan-500/50',
-    glow: 'group-hover:shadow-cyan-500/10',
+    bg: 'bg-violet-900/20 border-violet-700/30',
   },
 ]
 
 const stats = [
+  { value: '3', label: 'AI research modes' },
   { value: '6', label: 'Citation styles' },
-  { value: '<2 min', label: 'Average processing time' },
-  { value: 'PDF + DOCX', label: 'Supported formats' },
+  { value: '< 2 min', label: 'Processing time' },
   { value: 'Free', label: 'To get started' },
 ]
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 28 },
-  show: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, ease: 'easeOut' as const, delay: i * 0.08 },
-  }),
-}
+const steps = [
+  {
+    step: '01',
+    title: 'Upload or import',
+    desc: 'Drop a PDF or DOCX, or paste an arXiv URL, DOI, or any direct paper link. Up to 25 MB.',
+    color: 'text-violet-400',
+    bg: 'bg-violet-900/30 border-violet-700/40',
+  },
+  {
+    step: '02',
+    title: 'AI processes it',
+    desc: 'Sections are detected automatically. Each one gets an individual AI summary — methods, results, discussion, and more.',
+    color: 'text-cyan-400',
+    bg: 'bg-cyan-900/20 border-cyan-700/30',
+  },
+  {
+    step: '03',
+    title: 'Chat with your research',
+    desc: 'Ask questions, find research gaps, or get mentored — all backed by the papers you\'ve uploaded.',
+    color: 'text-violet-400',
+    bg: 'bg-violet-900/30 border-violet-700/40',
+  },
+  {
+    step: '04',
+    title: 'Cite and write',
+    desc: 'Generate a formatted citation in APA, MLA, Chicago, Harvard, IEEE, or Vancouver — one click, ready to paste.',
+    color: 'text-cyan-400',
+    bg: 'bg-cyan-900/20 border-cyan-700/30',
+  },
+]
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
+
       {/* ── Nav ── */}
       <header className="sticky top-0 z-50 border-b border-slate-800/60 bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-            StudyAid
+            Quillara
           </span>
           <nav className="flex items-center gap-2">
             <Link
@@ -73,7 +96,7 @@ export default function Landing() {
               to="/register"
               className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-900/40 transition hover:bg-violet-500"
             >
-              Get started
+              Get started free
             </Link>
           </nav>
         </div>
@@ -81,18 +104,16 @@ export default function Landing() {
 
       {/* ── Hero ── */}
       <section className="relative isolate overflow-hidden px-4 pb-24 pt-28 sm:px-6 lg:px-8">
-        {/* Background orbs */}
         <motion.div
-          className="animate-float pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-[120px]"
+          className="pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-[120px]"
           aria-hidden
         />
         <motion.div
           className="pointer-events-none absolute right-0 top-0 h-[350px] w-[350px] translate-x-1/3 rounded-full bg-cyan-500/10 blur-[100px]"
           aria-hidden
         />
-        {/* Grid overlay */}
         <div
-          className="pointer-events-none absolute inset-0 opacity-[0.03]"
+          className="pointer-events-none absolute inset-0 opacity-[0.025]"
           style={{
             backgroundImage:
               'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
@@ -103,127 +124,49 @@ export default function Landing() {
 
         <div className="relative mx-auto max-w-3xl text-center">
           <motion.div
-            custom={0}
-            variants={fadeUp}
-            initial="hidden"
-            animate="show"
+            custom={0} variants={fadeUp} initial="hidden" animate="show"
             className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300"
           >
             <Zap size={12} />
-            AI-powered academic research
+            AI Research Intelligence Platform
           </motion.div>
 
           <motion.h1
-            custom={1}
-            variants={fadeUp}
-            initial="hidden"
-            animate="show"
+            custom={1} variants={fadeUp} initial="hidden" animate="show"
             className="font-display text-5xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl"
           >
-            Turn any thesis into{' '}
+            Research smarter.{' '}
             <span className="bg-gradient-to-r from-violet-400 via-violet-300 to-cyan-400 bg-clip-text text-transparent">
-              knowledge, instantly
+              Write with confidence.
             </span>
           </motion.h1>
 
           <motion.p
-            custom={2}
-            variants={fadeUp}
-            initial="hidden"
-            animate="show"
+            custom={2} variants={fadeUp} initial="hidden" animate="show"
             className="mt-6 text-lg leading-relaxed text-slate-400 sm:text-xl"
           >
-            Upload a thesis or journal paper, get AI-powered per-section summaries, and generate
-            citations in your preferred academic style — ready to drop into your own research.
+            Upload any academic paper — or import directly from arXiv, DOI, or a URL. Get AI-powered section summaries,
+            chat with your entire research library, surface knowledge gaps, and generate citations in seconds.
           </motion.p>
 
           <motion.div
-            custom={3}
-            variants={fadeUp}
-            initial="hidden"
-            animate="show"
+            custom={3} variants={fadeUp} initial="hidden" animate="show"
             className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <Link
               to="/register"
               className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-violet-900/50 transition hover:bg-violet-500 hover:shadow-violet-800/60"
             >
-              Get started for free
+              Start for free
               <ArrowRight size={16} />
             </Link>
-            <Link
-              to="/login"
+            <a
+              href="#how-it-works"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 text-base font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
             >
-              Log in
-            </Link>
+              See how it works
+            </a>
           </motion.div>
-        </div>
-      </section>
-
-      {/* ── How it works ── */}
-      <section className="py-20 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-5xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="mb-14 text-center"
-          >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">
-              How it works
-            </p>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-              Three steps to insight
-            </h2>
-          </motion.div>
-
-          <div className="relative grid gap-8 sm:grid-cols-3">
-            {/* connector lines (desktop) */}
-            <div className="absolute left-1/3 right-1/3 top-7 hidden h-px bg-gradient-to-r from-violet-500/0 via-violet-500/40 to-violet-500/0 sm:block" aria-hidden />
-            <div className="absolute left-2/3 right-0 top-7 hidden h-px bg-gradient-to-r from-violet-500/40 via-violet-500/40 to-violet-500/0 sm:block" aria-hidden />
-
-            {[
-              {
-                step: '01',
-                title: 'Upload your paper',
-                desc: 'Drop a PDF or DOCX — up to 25 MB. Thesis, journal, or conference format.',
-                color: 'text-violet-400',
-                bg: 'bg-violet-900/30 border-violet-700/40',
-              },
-              {
-                step: '02',
-                title: 'AI processes it',
-                desc: 'Sections are detected automatically. Each one is summarised by Claude.',
-                color: 'text-cyan-400',
-                bg: 'bg-cyan-900/20 border-cyan-700/30',
-              },
-              {
-                step: '03',
-                title: 'Read and cite',
-                desc: 'Navigate section summaries and generate a formatted citation in 6 styles.',
-                color: 'text-violet-400',
-                bg: 'bg-violet-900/30 border-violet-700/40',
-              },
-            ].map((item, i) => (
-              <motion.div
-                key={item.step}
-                custom={i}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true }}
-                className="flex flex-col items-center text-center"
-              >
-                <div className={`mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border ${item.bg}`}>
-                  <span className={`font-display text-lg font-bold ${item.color}`}>{item.step}</span>
-                </div>
-                <h3 className="mb-2 font-display text-base font-semibold text-white">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-400">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -239,9 +182,7 @@ export default function Landing() {
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="text-center">
-                <dt className="text-xs font-medium uppercase tracking-widest text-slate-500">
-                  {s.label}
-                </dt>
+                <dt className="text-xs font-medium uppercase tracking-widest text-slate-500">{s.label}</dt>
                 <dd className="mt-1 font-display text-2xl font-bold text-white">{s.value}</dd>
               </div>
             ))}
@@ -249,52 +190,181 @@ export default function Landing() {
         </div>
       </motion.section>
 
-      {/* ── Features ── */}
-      <section id="features" className="py-24 px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
+      {/* ── How it works ── */}
+      <section id="how-it-works" className="py-24 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="mb-14 text-center"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">
-              Everything you need
-            </p>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-              From upload to citation in minutes
-            </h2>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">How it works</p>
+            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">From paper to insight in four steps</h2>
           </motion.div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map((f, i) => (
+          <div className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {/* connector lines (desktop) */}
+            <div className="absolute left-1/4 right-3/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/40 to-violet-500/10 lg:block" aria-hidden />
+            <div className="absolute left-2/4 right-2/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/30 to-violet-500/30 lg:block" aria-hidden />
+            <div className="absolute left-3/4 right-1/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/10 to-violet-500/40 lg:block" aria-hidden />
+
+            {steps.map((item, i) => (
               <motion.div
-                key={f.title}
-                custom={i}
-                variants={fadeUp}
-                initial="hidden"
-                whileInView="show"
-                viewport={{ once: true }}
-                className={`group relative rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl transition-all duration-300 hover:-translate-y-1 ${f.glow} hover:shadow-2xl ${f.border}`}
+                key={item.step}
+                custom={i} variants={fadeUp} initial="hidden"
+                whileInView="show" viewport={{ once: true }}
+                className="flex flex-col items-center text-center"
               >
-                <div className={`mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 ${f.accent}`}>
-                  <f.icon size={20} />
+                <div className={`mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border ${item.bg}`}>
+                  <span className={`font-display text-lg font-bold ${item.color}`}>{item.step}</span>
                 </div>
-                <h3 className="mb-2 font-display text-base font-semibold text-white">{f.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-400">{f.description}</p>
+                <h3 className="mb-2 font-display text-base font-semibold text-white">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-400">{item.desc}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
+      {/* ── Research Chat Feature Spotlight ── */}
+      <section id="features" className="py-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
+            className="mb-14 text-center"
+          >
+            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Research Chat</p>
+            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
+              Your library. Your AI. Three ways to go deeper.
+            </h2>
+            <p className="mx-auto mt-4 max-w-2xl text-slate-400">
+              Most tools summarise. Quillara lets you have a conversation with your research — and think alongside it.
+            </p>
+          </motion.div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            {chatModes.map((m, i) => (
+              <motion.div
+                key={m.title}
+                custom={i} variants={fadeUp} initial="hidden"
+                whileInView="show" viewport={{ once: true }}
+                className={`group rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1 ${m.bg}`}
+              >
+                <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900/60 ${m.accent}`}>
+                  <m.icon size={22} />
+                </div>
+                <h3 className="mb-3 font-display text-lg font-semibold text-white">{m.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-400">{m.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Feature Bento Grid ── */}
+      <section className="py-16 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }} transition={{ duration: 0.5 }}
+            className="mb-14 text-center"
+          >
+            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Everything you need</p>
+            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">Built for serious researchers</h2>
+          </motion.div>
+
+          {/* Bento grid: top row has a wide card + narrow card; bottom row is 3 equal */}
+          <div className="grid gap-4 lg:grid-cols-3">
+
+            {/* Wide card — Smart Import */}
+            <motion.div
+              custom={0} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
+              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl lg:col-span-2"
+            >
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+                <Globe size={22} />
+              </div>
+              <h3 className="mb-2 font-display text-lg font-semibold text-white">Import from anywhere</h3>
+              <p className="max-w-md text-sm leading-relaxed text-slate-400">
+                No PDF? No problem. Paste an arXiv abstract URL, a DOI, or any direct paper link —
+                Quillara fetches the PDF, processes it, and adds it to your library automatically.
+                Spend time reading, not downloading.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {['arXiv', 'DOI', 'Direct PDF URL', 'DOCX', 'TXT'].map((tag) => (
+                  <span key={tag} className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Narrow card — Section Summaries */}
+            <motion.div
+              custom={1} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
+              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+            >
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-violet-400">
+                <Sparkles size={22} />
+              </div>
+              <h3 className="mb-2 font-display text-base font-semibold text-white">Per-section AI summaries</h3>
+              <p className="text-sm leading-relaxed text-slate-400">
+                Every section summarised individually — introduction, methods, results, discussion.
+                Grasp the contribution of any paper without reading cover to cover.
+              </p>
+            </motion.div>
+
+            {/* Row 2: 3 equal cards */}
+            <motion.div
+              custom={2} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
+              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+            >
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+                <Quote size={22} />
+              </div>
+              <h3 className="mb-2 font-display text-base font-semibold text-white">Instant citations</h3>
+              <p className="text-sm leading-relaxed text-slate-400">
+                One click. Six styles. APA 7th, MLA 9th, Chicago 17th, Harvard, IEEE, or Vancouver —
+                metadata extracted automatically, ready to paste.
+              </p>
+            </motion.div>
+
+            <motion.div
+              custom={3} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
+              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+            >
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-violet-400">
+                <BookOpen size={22} />
+              </div>
+              <h3 className="mb-2 font-display text-base font-semibold text-white">Chapter navigation</h3>
+              <p className="text-sm leading-relaxed text-slate-400">
+                Step through sections one by one with prev / next controls. Each section labelled with
+                its original heading so you never lose your place.
+              </p>
+            </motion.div>
+
+            <motion.div
+              custom={4} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
+              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+            >
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+                <Upload size={22} />
+              </div>
+              <h3 className="mb-2 font-display text-base font-semibold text-white">Tiered paper library</h3>
+              <p className="text-sm leading-relaxed text-slate-400">
+                Build a personal research library. Free tier holds 5 papers; premium expands to 50.
+                Deduplication prevents re-processing the same paper twice.
+              </p>
+            </motion.div>
+          </div>
+        </div>
+      </section>
+
       {/* ── CTA banner ── */}
       <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.55 }}
+        initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }} transition={{ duration: 0.55 }}
         className="mx-4 mb-24 overflow-hidden rounded-3xl bg-gradient-to-br from-violet-900/80 via-violet-800/60 to-slate-900 sm:mx-6 lg:mx-auto lg:max-w-5xl"
       >
         <div className="relative px-8 py-16 text-center sm:px-12">
@@ -304,10 +374,11 @@ export default function Landing() {
           />
           <FileText size={36} className="mx-auto mb-4 text-violet-300" />
           <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            Start researching smarter
+            Stop skimming. Start understanding.
           </h2>
-          <p className="mt-3 text-slate-300">
-            Free to use. No credit card required. Upload your first paper in seconds.
+          <p className="mt-3 max-w-xl mx-auto text-slate-300">
+            Join researchers who use Quillara to move from a pile of papers to a clear, citable argument —
+            faster than any other workflow.
           </p>
           <Link
             to="/register"
@@ -316,6 +387,7 @@ export default function Landing() {
             Create a free account
             <ArrowRight size={15} />
           </Link>
+          <p className="mt-4 text-xs text-slate-500">No credit card required. Free to get started.</p>
         </div>
       </motion.section>
 
@@ -324,39 +396,24 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
             <div className="col-span-2 md:col-span-1">
-              <span className="font-display text-lg font-bold text-white">StudyAid</span>
+              <span className="font-display text-lg font-bold text-white">Quillara</span>
               <p className="mt-3 text-sm leading-relaxed text-slate-500">
-                AI-powered thesis research. Upload, summarise, and cite — in minutes.
+                AI Research Intelligence. Upload, understand, chat, and cite — all in one place.
               </p>
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Product
-              </p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Product</p>
               <ul className="space-y-3 text-sm text-slate-400">
-                <li>
-                  <Link to="/register" className="transition hover:text-white">
-                    Get started free
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/login" className="transition hover:text-white">
-                    Log in
-                  </Link>
-                </li>
-                <li>
-                  <a href="#features" className="transition hover:text-white">
-                    Features
-                  </a>
-                </li>
+                <li><Link to="/register" className="transition hover:text-white">Get started free</Link></li>
+                <li><Link to="/login" className="transition hover:text-white">Log in</Link></li>
+                <li><a href="#features" className="transition hover:text-white">Features</a></li>
+                <li><a href="#how-it-works" className="transition hover:text-white">How it works</a></li>
               </ul>
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Citation styles
-              </p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Citation styles</p>
               <ul className="space-y-3 text-sm text-slate-500">
                 {['APA 7th', 'MLA 9th', 'Chicago 17th', 'Harvard', 'IEEE', 'Vancouver'].map((s) => (
                   <li key={s}>{s}</li>
@@ -365,31 +422,19 @@ export default function Landing() {
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Support
-              </p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Support</p>
               <ul className="space-y-3 text-sm text-slate-400">
                 <li>
-                  <a href="mailto:support@studyaid.app" className="transition hover:text-white">
-                    Contact us
-                  </a>
+                  <a href="mailto:support@quillara.app" className="transition hover:text-white">Contact us</a>
                 </li>
-                <li>
-                  <a href="#" className="transition hover:text-white">
-                    Privacy policy
-                  </a>
-                </li>
-                <li>
-                  <a href="#" className="transition hover:text-white">
-                    Terms of service
-                  </a>
-                </li>
+                <li><a href="#" className="transition hover:text-white">Privacy policy</a></li>
+                <li><a href="#" className="transition hover:text-white">Terms of service</a></li>
               </ul>
             </div>
           </div>
 
           <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-8 text-xs text-slate-600 sm:flex-row">
-            <p>© {new Date().getFullYear()} StudyAid. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Quillara. All rights reserved.</p>
             <p>Built for researchers, by researchers.</p>
           </div>
         </div>
