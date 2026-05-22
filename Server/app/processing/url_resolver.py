@@ -52,7 +52,13 @@ _PRIVATE_NETWORKS = [
 
 # No custom User-Agent — institutional repositories (bepress, DSpace, etc.)
 # commonly block descriptive bot strings while allowing the default httpx UA.
-_HEADERS: dict[str, str] = {}
+_HEADERS: dict[str, str] = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/124.0.0.0 Safari/537.36"
+    ),
+}
 
 
 class URLResolveError(Exception):
@@ -172,7 +178,8 @@ def _is_direct_pdf_url(url: str) -> bool:
     if not url:
         return False
     # DOI resolvers and publisher landing pages are never direct PDFs
-    _LANDING_PAGE_HOSTS = ("doi.org", "dx.doi.org", "dl.acm.org", "link.springer.com",
+    # These hosts never serve direct PDFs — only landing pages or DOI resolvers
+    _LANDING_PAGE_HOSTS = ("doi.org", "dx.doi.org", "link.springer.com",
                            "ieeexplore.ieee.org", "www.nature.com", "www.science.org")
     from urllib.parse import urlparse
     host = urlparse(url).netloc.lower().lstrip("www.")
