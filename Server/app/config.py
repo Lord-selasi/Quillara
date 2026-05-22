@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     COOKIE_SECURE: bool = True  # Default True; override to False in local dev only
+    COOKIE_DOMAIN: Optional[str] = None  # e.g. ".quillara.org" in production
 
     @field_validator("SECRET_KEY")
     @classmethod

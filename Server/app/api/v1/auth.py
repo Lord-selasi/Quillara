@@ -101,9 +101,10 @@ async def login(
         value=access_token,
         httponly=True,
         secure=settings.COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=cookie_max_age,
+        domain=settings.COOKIE_DOMAIN,
     )
     # csrf_token is intentionally JS-readable (not httpOnly) so the frontend
     # can read it and send it back as X-CSRF-Token on mutating requests.
@@ -112,9 +113,10 @@ async def login(
         value=secrets.token_urlsafe(32),
         httponly=False,
         secure=settings.COOKIE_SECURE,
-        samesite="strict",
+        samesite="lax",
         path="/",
         max_age=cookie_max_age,
+        domain=settings.COOKIE_DOMAIN,
     )
     return {"message": "Login successful"}
 
@@ -122,8 +124,8 @@ async def login(
 @router.post("/logout")
 async def logout(request: Request, response: Response):
     await revoke_token_from_request(request)
-    response.delete_cookie(key="access_token", httponly=True, secure=settings.COOKIE_SECURE, samesite="strict", path="/")
-    response.delete_cookie(key="csrf_token", httponly=False, secure=settings.COOKIE_SECURE, samesite="strict", path="/")
+    response.delete_cookie(key="access_token", httponly=True, secure=settings.COOKIE_SECURE, samesite="lax", path="/", domain=settings.COOKIE_DOMAIN)
+    response.delete_cookie(key="csrf_token", httponly=False, secure=settings.COOKIE_SECURE, samesite="lax", path="/", domain=settings.COOKIE_DOMAIN)
     return {"message": "Logged out successfully"}
 
 
