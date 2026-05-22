@@ -179,7 +179,7 @@ async def _doi_to_pdf_url(doi: str) -> str | None:
             )
             if resp.status_code == 200:
                 loc = resp.json().get("best_oa_location") or {}
-                url = loc.get("url_for_pdf") or loc.get("url")
+                url = loc.get("url_for_pdf")
                 if url and not url.endswith((".html", ".htm")):
                     logger.info("Unpaywall resolved DOI %s", doi)
                     return url
