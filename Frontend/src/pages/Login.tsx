@@ -60,7 +60,7 @@ export default function Login() {
             {passwordReset && (
               <Alert type="success" message="Password reset successfully. You can now log in." />
             )}
-            {login.isError && (
+            {login.isError && extractErrorMessage(login.error) !== 'email_not_verified' && (
               <Alert message={extractErrorMessage(login.error)} />
             )}
           </div>
