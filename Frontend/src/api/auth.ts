@@ -6,6 +6,7 @@ import type {
   ChangePasswordPayload,
   ForgotPasswordPayload,
   ResetPasswordPayload,
+  ResendVerificationPayload,
 } from '@/types/auth'
 
 export const authApi = {
@@ -47,6 +48,16 @@ export const authApi = {
 
   async resetPassword(data: ResetPasswordPayload): Promise<{ message: string }> {
     const res = await api.post<{ message: string }>('/auth/reset-password', data)
+    return res.data
+  },
+
+  async verifyEmail(token: string): Promise<{ message: string }> {
+    const res = await api.get<{ message: string }>('/auth/verify-email', { params: { token } })
+    return res.data
+  },
+
+  async resendVerification(data: ResendVerificationPayload): Promise<{ message: string }> {
+    const res = await api.post<{ message: string }>('/auth/resend-verification', data)
     return res.data
   },
 }

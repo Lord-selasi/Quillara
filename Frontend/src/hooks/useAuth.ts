@@ -1,8 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { AxiosError } from 'axios'
 import { authApi } from '@/api/auth'
 import { tokenStore } from '@/store/auth'
-import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload } from '@/types/auth'
+import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload, ResendVerificationPayload } from '@/types/auth'
 
 export function useCurrentUser() {
   return useQuery({
@@ -24,6 +25,11 @@ export function useLogin() {
       queryClient.invalidateQueries({ queryKey: ['me'] })
       navigate('/dashboard')
     },
+    onError: (error: Error, variables) => {
+      if (error instanceof AxiosError && error.response?.status === 403 && error.response?.data?.detail === 'email_not_verified') {
+        navigate('/resend-verification', { state: { email: variables.username } })
+      }
+    },
   })
 }
 
@@ -32,8 +38,8 @@ export function useRegister() {
 
   return useMutation({
     mutationFn: (data: RegisterPayload) => authApi.register(data),
-    onSuccess: () => {
-      navigate('/login', { state: { registered: true } })
+    onSuccess: (_data, variables) => {
+      navigate('/login', { state: { checkEmail: true, email: variables.email } })
     },
   })
 }
@@ -70,5 +76,17 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (data: ResetPasswordPayload) => authApi.resetPassword(data),
     onSuccess: () => navigate('/login', { state: { passwordReset: true } }),
+  })
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (token: string) => authApi.verifyEmail(token),
+  })
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: (data: ResendVerificationPayload) => authApi.resendVerification(data),
   })
 }

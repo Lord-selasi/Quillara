@@ -16,6 +16,8 @@ import Billing from '@/pages/Billing'
 import Admin from '@/pages/Admin'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
+import VerifyEmail from '@/pages/VerifyEmail'
+import ResendVerification from '@/pages/ResendVerification'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { identifyUser, resetUser, capturePageview } from '@/lib/monitoring'
 import { ThemeProvider, useTheme } from '@/context/ThemeContext'
@@ -64,6 +66,8 @@ function AnimatedRoutes() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/resend-verification" element={<ResendVerification />} />
 
         {/* Protected */}
         <Route element={<ProtectedRoute />}>

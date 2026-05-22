@@ -5,6 +5,7 @@ export interface User {
   is_active: boolean
   is_premium: boolean
   is_admin: boolean
+  email_verified: boolean
   created_at: string
 }
 
@@ -33,6 +34,10 @@ export interface ResetPasswordPayload {
   token: string
   new_password: string
   confirm_password: string
+}
+
+export interface ResendVerificationPayload {
+  email: string
 }
 
 export interface ApiError {

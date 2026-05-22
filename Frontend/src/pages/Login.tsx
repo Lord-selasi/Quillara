@@ -25,7 +25,7 @@ const features = [
 
 export default function Login() {
   const location = useLocation()
-  const justRegistered = location.state?.registered === true
+  const checkEmail = location.state?.checkEmail === true
   const passwordReset = location.state?.passwordReset === true
 
   const {
@@ -54,8 +54,8 @@ export default function Login() {
           </div>
 
           <div className="flex flex-col gap-3 mb-4">
-            {justRegistered && (
-              <Alert type="success" message="Account created. You can now log in." />
+            {checkEmail && (
+              <Alert type="success" message="Account created! Check your email to verify your address before logging in." />
             )}
             {passwordReset && (
               <Alert type="success" message="Password reset successfully. You can now log in." />
