@@ -13,8 +13,11 @@ set -euo pipefail
 
 # ── Configuration — update these before running ───────────────────────────────
 S3_BUCKET="quillara-frontend"                # Your S3 bucket name
-CLOUDFRONT_DIST_ID="EXXXXXXXXXXXXX"          # Your CloudFront distribution ID
-API_URL="https://api.yourdomain.com"         # Your API domain (used at build time)
+CLOUDFRONT_DIST_ID="E1FHU67PYPAJ10"          # Your CloudFront distribution ID
+API_URL="https://api.quillara.org"           # Your API domain (used at build time)
+SENTRY_DSN="https://8e19190bcfa1b9d0f26164c0c5ab465a@o4511395469131776.ingest.us.sentry.io/4511395551772672"                                # Sentry DSN for frontend (optional)
+POSTHOG_KEY="phc_BjTvGE6iK4ravQTPXJnNQeR5zoB9mGfz9ME3ME8rpBwy"                               # PostHog project API key (optional)
+POSTHOG_HOST="https://us.i.posthog.com"      # PostHog host
 # ─────────────────────────────────────────────────────────────────────────────
 
 FRONTEND_DIR="$(cd "$(dirname "$0")/../Frontend" && pwd)"
@@ -32,8 +35,12 @@ if [ ! -d node_modules ]; then
     npm ci
 fi
 
-# Bake the API URL into the static build
-VITE_API_BASE_URL="$API_URL" npm run build
+# Bake env vars into the static build
+VITE_API_BASE_URL="$API_URL" \
+VITE_SENTRY_DSN="$SENTRY_DSN" \
+VITE_POSTHOG_KEY="$POSTHOG_KEY" \
+VITE_POSTHOG_HOST="$POSTHOG_HOST" \
+npm run build
 
 echo ""
 echo "Uploading to S3..."
