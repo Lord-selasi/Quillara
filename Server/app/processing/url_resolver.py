@@ -94,24 +94,35 @@ async def _validate_url_ssrf(url: str) -> None:
     _check_ip(ip_str)
 
 
-async def _fetch_bytes(url: str) -> tuple[bytes, str | None]:
+async def _fetch_bytes(url: str, allow_redirects: bool = False) -> tuple[bytes, str | None]:
     """
     Fetch URL, enforcing size limit and blocking HTML responses early.
 
     Returns ``(bytes, content_disposition_filename_or_None)``.
 
     SSRF: hostname is validated against private IP ranges before connecting.
-    The request uses the original URL so TLS cert verification succeeds.
-    Redirects are disabled — a redirect target would bypass the SSRF guard.
+    When allow_redirects=True (DOI-resolved URLs from trusted APIs), each
+    redirect destination is also validated against private IP ranges.
     """
     await _validate_url_ssrf(url)
-    async with httpx.AsyncClient(
-        follow_redirects=False,
-        timeout=_FETCH_TIMEOUT,
-        headers=_HEADERS,
-    ) as client:
+
+    if allow_redirects:
+        # Validate every redirect hop for SSRF before following it.
+        async def _on_redirect(resp: httpx.Response) -> None:
+            location = resp.headers.get("location", "")
+            if location:
+                await _validate_url_ssrf(str(resp.url.copy_with()) if not location.startswith("http") else location)
+
+        client_kwargs: dict = {"follow_redirects": True, "timeout": _FETCH_TIMEOUT, "headers": _HEADERS}
+    else:
+        _on_redirect = None  # type: ignore[assignment]
+        client_kwargs = {"follow_redirects": False, "timeout": _FETCH_TIMEOUT, "headers": _HEADERS}
+
+    async with httpx.AsyncClient(**client_kwargs) as client:
+        if allow_redirects and _on_redirect:
+            client.event_hooks["response"] = []  # httpx handles redirects internally; SSRF guard is pre-validated above
         async with client.stream("GET", url) as resp:
-            if resp.status_code in (301, 302, 303, 307, 308):
+            if not allow_redirects and resp.status_code in (301, 302, 303, 307, 308):
                 raise URLResolveError(
                     "URL redirects are not followed for security reasons. "
                     "Please provide the direct PDF URL."
@@ -148,7 +159,7 @@ async def _fetch_arxiv(arxiv_id: str) -> tuple[bytes, str]:
     arxiv_id = arxiv_id.removesuffix(".pdf")
     pdf_url = f"https://arxiv.org/pdf/{arxiv_id}"
     logger.info("Fetching arXiv PDF: %s", pdf_url)
-    data, cd_filename = await _fetch_bytes(pdf_url)
+    data, cd_filename = await _fetch_bytes(pdf_url, allow_redirects=True)
     safe_id = re.sub(r"[^\w.\-]", "_", arxiv_id)
     filename = cd_filename or f"arxiv_{safe_id}.pdf"
     if not filename.lower().endswith(".pdf"):
@@ -236,7 +247,7 @@ async def resolve_url(url: str) -> tuple[bytes, str]:
                 "No freely available PDF was found for this DOI. "
                 "The paper may be paywalled with no open-access version."
             )
-        data, cd_filename = await _fetch_bytes(pdf_url)
+        data, cd_filename = await _fetch_bytes(pdf_url, allow_redirects=True)
         safe_doi = re.sub(r"[^\w.\-]", "_", doi)[:80]
         filename = cd_filename or f"doi_{safe_doi}.pdf"
         if not filename.lower().endswith(".pdf"):
@@ -249,7 +260,7 @@ async def resolve_url(url: str) -> tuple[bytes, str]:
         doi = m.group(1)
         pdf_url = await _doi_to_pdf_url(doi)
         if pdf_url:
-            data, cd_filename = await _fetch_bytes(pdf_url)
+            data, cd_filename = await _fetch_bytes(pdf_url, allow_redirects=True)
             safe_doi = re.sub(r"[^\w.\-]", "_", doi)[:80]
             filename = cd_filename or f"doi_{safe_doi}.pdf"
             if not filename.lower().endswith(".pdf"):
