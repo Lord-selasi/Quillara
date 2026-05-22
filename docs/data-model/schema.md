@@ -12,6 +12,9 @@ erDiagram
         bool is_active
         bool is_premium
         bool is_admin
+        bool email_verified
+        string email_verification_token
+        datetime email_verification_token_expires_at
         string reset_token
         datetime reset_token_expires_at
         datetime created_at
@@ -83,7 +86,10 @@ Stores registered accounts.
 | `is_active` | `bool` | `false` = account disabled |
 | `is_premium` | `bool` | Unlocks 50-document quota |
 | `is_admin` | `bool` | Grants access to `/admin/metrics` |
-| `reset_token` | `varchar(255)` | Short-lived password reset token |
+| `email_verified` | `bool` | `false` until the user clicks the verification link |
+| `email_verification_token` | `varchar(255)` | SHA-256 hash of the raw token sent by email; `NULL` once verified |
+| `email_verification_token_expires_at` | `datetime` | Token expiry — 24 hours from registration (UTC) |
+| `reset_token` | `varchar(255)` | Short-lived password reset token (SHA-256 hash) |
 | `reset_token_expires_at` | `datetime` | Token expiry (UTC) |
 
 ---
@@ -182,6 +188,7 @@ Single whole-document summary cache. One row per document (`UNIQUE` on `document
 |---|---|---|---|
 | `users` | `email` | B-tree | Login lookup |
 | `users` | `username` | B-tree | Login lookup |
+| `users` | `email_verification_token` | B-tree | Token lookup on email verify |
 | `users` | `reset_token` | B-tree | Token lookup on reset |
 | `documents` | `user_id` | B-tree | Filter by owner |
 | `documents` | `content_hash` | B-tree | Dedup check on upload |

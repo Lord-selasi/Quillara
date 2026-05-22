@@ -93,10 +93,22 @@ sequenceDiagram
     participant Browser
     participant API
     participant DB
+    participant Email as Resend (email)
+
+    Browser->>API: POST /api/v1/auth/register
+    API->>DB: Create user (email_verified=false)
+    API->>Email: send_verification_email (ARQ job)
+    API-->>Browser: 201 { user }
+
+    Note over Browser,Email: User clicks link in email
+    Browser->>API: GET /api/v1/auth/verify-email?token=...
+    API->>DB: Validate token hash, set email_verified=true
+    API-->>Browser: 200 { message }
 
     Browser->>API: POST /api/v1/auth/login (username/password)
     API->>DB: Lookup user by email or username
     API->>API: Verify Argon2 hash
+    API->>DB: Check email_verified — reject 403 if false
     API-->>Browser: { access_token, token_type }
 
     Browser->>API: GET /api/v1/uploads (Authorization: Bearer <token>)
@@ -105,7 +117,7 @@ sequenceDiagram
     API-->>Browser: [ documents ]
 ```
 
-Password reset uses a short-lived token (default: 30 minutes) stored on the `User` row (`reset_token`, `reset_token_expires_at`). The token is sent via SendGrid and consumed on `POST /api/v1/auth/reset-password`.
+Password reset uses a short-lived token (default: 30 minutes) stored on the `User` row (`reset_token`, `reset_token_expires_at`). The token is sent via Resend and consumed on `POST /api/v1/auth/reset-password`. Both reset and verification tokens are stored as SHA-256 hashes; the raw token travels only in the email link.
 
 ---
 

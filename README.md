@@ -57,9 +57,11 @@ All responses stream in real time via **Server-Sent Events**.
 - **Citation generator** — APA, MLA, Chicago, Harvard, IEEE, Vancouver
 - **Related paper discovery** via Semantic Scholar
 - **Secure authentication** — HttpOnly cookies, CSRF protection, token versioning
+- **Email verification** — new accounts must verify their email before logging in
 - **Password reset** via email (Resend)
 - **Rate limiting** on all sensitive endpoints
 - **ClamAV antivirus scanning** on every uploaded file
+- **Light / dark mode** — system-aware theme toggle persisted to localStorage
 
 ---
 
@@ -243,9 +245,11 @@ Copy `Server/.env.example` and fill in the values below.
 
 | Variable | Default | Description |
 |---|---|---|
-| `RESEND_API_KEY` | — | Resend API key for sending password reset emails |
-| `EMAIL_FROM` | `noreply@quillara.app` | Sender address — must be a verified domain in Resend |
-| `FRONTEND_URL` | `http://localhost:5173` | Used to build password reset links in emails |
+| `RESEND_API_KEY` | — | Resend API key for sending transactional emails |
+| `EMAIL_FROM` | `noreply@quillara.org` | Sender address — must be a verified domain in Resend |
+| `EMAIL_FROM_NAME` | `Quillara` | Display name shown in email clients |
+| `FRONTEND_URL` | `http://localhost:5173` | Used to build verification and password reset links |
+| `EMAIL_VERIFICATION_EXPIRE_MINUTES` | `1440` | Verification link validity (24 hours) |
 
 #### AI & Processing
 
@@ -416,8 +420,10 @@ When running with `DEBUG=True`, interactive API documentation is available at:
 
 | Method | Path | Description |
 |---|---|---|
-| `POST` | `/api/v1/auth/register` | Create account |
-| `POST` | `/api/v1/auth/login` | Sign in (sets HttpOnly cookie) |
+| `POST` | `/api/v1/auth/register` | Create account (sends verification email) |
+| `GET` | `/api/v1/auth/verify-email` | Consume email verification token |
+| `POST` | `/api/v1/auth/resend-verification` | Re-send verification email |
+| `POST` | `/api/v1/auth/login` | Sign in (sets HttpOnly cookie; requires verified email) |
 | `POST` | `/api/v1/auth/logout` | Sign out |
 | `GET` | `/api/v1/auth/me` | Current user info |
 | `POST` | `/api/v1/uploads` | Upload a document |
@@ -474,8 +480,10 @@ bash deploy/deploy-frontend.sh
 | CSRF | Custom double-submit cookie middleware |
 | Session invalidation | Token versioning — password change invalidates all sessions |
 | Brute force | Sliding-window Redis rate limiter on login (5 attempts / 15 min) |
+| Account enumeration | Verification and password reset endpoints always return 200 |
+| Email verification | New accounts blocked from login until email confirmed (SHA-256 token, 24h TTL) |
 | File uploads | Magic-byte MIME detection + structural parsing + ClamAV scan |
-| SSRF (URL import) | DNS resolution validated against private IP ranges before fetch |
+| SSRF (URL import) | DNS resolution validated against private IP ranges before fetch; redirect hops re-validated |
 | SQL injection | SQLAlchemy ORM with parameterised queries throughout |
 | Clickjacking | `X-Frame-Options: DENY` + `frame-ancestors 'none'` CSP directive |
 | Transport | HSTS enforced in production (`COOKIE_SECURE=True`) |

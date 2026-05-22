@@ -154,6 +154,26 @@ Key architectural choices and the reasoning behind them.
 
 ---
 
+## Email verification token: SHA-256 hash storage
+
+**Decision:** Store only the SHA-256 hash of the verification token in the database; send the raw token in the email link.
+
+**Why:** Same pattern as password reset tokens. If the database is compromised, raw tokens stored in plain text could be used to verify arbitrary accounts. Storing the hash means an attacker cannot derive the raw token needed to hit the verification endpoint.
+
+**Tradeoff:** The raw token is single-use and consumed on first valid request. Re-sending generates a new token and invalidates the previous hash.
+
+---
+
+## Light / dark mode: class strategy with ThemeContext
+
+**Decision:** Use Tailwind's `darkMode: 'class'` strategy, driven by a `ThemeProvider` React context that persists preference to `localStorage('quillara-theme')` and defaults to dark.
+
+**Why:** Class-based dark mode gives full control over per-component theming without relying on the OS media query, which some users have set differently from their preferred app theme. Defaulting to dark preserves the existing look for current users who hadn't chosen a preference.
+
+**Tradeoff:** Theme must be explicitly applied to every new page/component via `dark:` Tailwind variants. Missing a `dark:` variant degrades gracefully (light fallback) rather than breaking.
+
+---
+
 ## localStorage for chat draft persistence
 
 **Decision:** In-progress chat messages are persisted to `localStorage` keyed by session ID, so drafts survive page refresh.

@@ -1,15 +1,15 @@
 # Quillara
 
-Quillara is a web application that lets researchers upload thesis papers, receive AI-generated per-chapter summaries, and produce citations in standard academic formats.
+Quillara is an AI-powered research platform for processing, understanding, and discussing academic papers. Upload PDFs, ask questions across your entire library, identify research gaps, and get guidance from an AI research mentor — all in one place.
 
 ---
 
 ## What it does
 
-1. **Upload** — a user uploads a PDF, DOCX, or TXT thesis paper (max 25 MB).
-2. **Process** — a background worker splits the document into chapters, cleans the text, embeds it for semantic search, and summarises each chapter individually using Claude Haiku.
-3. **Read** — the user browses chapters one at a time with prev/next navigation and reads the AI summary for each.
-4. **Cite** — the user fills in author metadata and generates a formatted citation (APA, MLA, Chicago, Harvard, IEEE, or Vancouver) ready to paste into their own research.
+1. **Upload** — upload a PDF, DOCX, or TXT paper (max 25 MB), or import directly from an arXiv URL, DOI, or any direct PDF link.
+2. **Process** — a background worker splits the document into sections, cleans the text, generates vector embeddings for semantic search, and summarises each section using Claude Haiku.
+3. **Chat** — three AI chat modes backed by your own library: RAG chat, gap analysis, and a research mentor.
+4. **Cite** — generate formatted citations in APA, MLA, Chicago, Harvard, IEEE, or Vancouver with one click.
 
 ---
 
@@ -17,15 +17,16 @@ Quillara is a web application that lets researchers upload thesis papers, receiv
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, TanStack Query, Tailwind CSS |
+| Frontend | React 18, TypeScript, Vite, TanStack Query, Tailwind CSS |
 | Backend API | FastAPI (Python 3.11) |
 | Background jobs | ARQ (async Redis queue) |
-| Database | PostgreSQL 15 + pgvector extension |
+| Database | PostgreSQL 16 + pgvector extension |
 | File storage | Cloudflare R2 (S3-compatible) |
 | Antivirus | ClamAV |
 | Embeddings | `all-MiniLM-L6-v2` (sentence-transformers) |
-| Summarisation | Anthropic Claude Haiku |
-| Auth | JWT (HS256), Argon2 password hashing |
+| AI | Anthropic Claude (Haiku for summaries, configurable for chat) |
+| Email | Resend (`noreply@quillara.org`) |
+| Observability | Sentry + PostHog |
 
 ---
 
@@ -34,10 +35,10 @@ Quillara is a web application that lets researchers upload thesis papers, receiv
 ### Prerequisites
 
 - Python 3.11+
-- Node 18+
-- PostgreSQL 15 with the `pgvector` extension
+- Node 20+
+- PostgreSQL 16 with the `pgvector` extension
 - Redis
-- ClamAV daemon
+- ClamAV daemon (`CLAMAV_ENABLED=False` to skip in local dev)
 
 ### Backend
 
@@ -78,13 +79,15 @@ The API is available at `http://localhost:8000` and the frontend at `http://loca
 | `SECRET_KEY` | Yes | JWT signing key (min 32 chars) |
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `REDIS_URL` | Yes | Redis connection string |
-| `ANTHROPIC_API_KEY` | Yes | Anthropic API key for Claude Haiku |
+| `ANTHROPIC_API_KEY` | Yes | Anthropic API key for Claude |
 | `R2_ACCOUNT_ID` | Yes | Cloudflare R2 account ID |
 | `R2_ACCESS_KEY_ID` | Yes | R2 access key |
 | `R2_SECRET_ACCESS_KEY` | Yes | R2 secret key |
 | `R2_BUCKET_NAME` | Yes | R2 bucket name |
-| `SENDGRID_API_KEY` | No | SendGrid key for password reset emails |
-| `FRONTEND_URL` | No | Base URL for reset links (default: `http://localhost:5173`) |
-| `DEBUG` | No | Enables verbose logging (default: `false`) |
+| `RESEND_API_KEY` | No | Resend key for verification and password reset emails |
+| `EMAIL_FROM` | No | Sender address (default: `noreply@quillara.org`) |
+| `FRONTEND_URL` | No | Base URL for email links (default: `http://localhost:5173`) |
+| `EMAIL_VERIFICATION_EXPIRE_MINUTES` | No | Verification link TTL in minutes (default: `1440`) |
+| `DEBUG` | No | Enables verbose logging and API docs (default: `false`) |
 
 !!! warning "Never commit `.env` to version control."

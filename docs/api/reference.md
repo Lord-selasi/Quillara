@@ -37,9 +37,12 @@ Create a new account.
       "is_active": true,
       "is_premium": false,
       "is_admin": false,
+      "email_verified": false,
       "created_at": "2025-04-21T10:00:00Z"
     }
     ```
+
+    A verification email is sent automatically. The account cannot log in until the email is confirmed.
 
 === "Errors"
     | Status | Detail |
@@ -47,6 +50,42 @@ Create a new account.
     | `400` | Email already registered |
     | `400` | Username already taken |
     | `422` | Validation error (password too weak, username invalid chars) |
+
+---
+
+### `GET /auth/verify-email`
+
+Consume a verification token sent to the user's email address.
+
+**Query params:** `?token=<raw_token>`
+
+=== "Response `200`"
+    ```json
+    { "message": "Email verified successfully" }
+    ```
+
+=== "Errors"
+    | Status | Detail |
+    |---|---|
+    | `400` | Invalid or expired token |
+
+---
+
+### `POST /auth/resend-verification`
+
+Re-send the verification email. Safe to call multiple times — previous tokens are invalidated.
+
+**Rate limit:** 3 requests / hour per IP (shared with `/forgot-password`).
+
+=== "Request"
+    ```json
+    { "email": "jane@example.com" }
+    ```
+
+=== "Response `200`"
+    ```json
+    { "message": "If that email is registered and unverified, a new link has been sent." }
+    ```
 
 ---
 
@@ -79,6 +118,7 @@ Authenticate and receive an access token. Accepts email **or** username.
     |---|---|
     | `401` | Invalid credentials |
     | `403` | Inactive account |
+    | `403` | `email_not_verified` — account exists but email not confirmed |
     | `429` | Rate limit exceeded |
 
 ---
@@ -96,6 +136,7 @@ Return the authenticated user's profile.
       "is_active": true,
       "is_premium": false,
       "is_admin": false,
+      "email_verified": true,
       "created_at": "2025-04-21T10:00:00Z"
     }
     ```
