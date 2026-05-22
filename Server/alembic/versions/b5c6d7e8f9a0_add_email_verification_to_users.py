@@ -1,7 +1,7 @@
 """add email verification to users
 
-Revision ID: a1b2c3d4e5f6
-Revises: f1a2b3c4d5e6
+Revision ID: b5c6d7e8f9a0
+Revises: e3f4a5b6c7d8
 Create Date: 2026-05-22 16:00:00.000000
 
 """
@@ -11,8 +11,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = 'a1b2c3d4e5f6'
-down_revision: Union[str, None] = 'f1a2b3c4d5e6'
+revision: str = 'b5c6d7e8f9a0'
+down_revision: Union[str, None] = 'e3f4a5b6c7d8'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
