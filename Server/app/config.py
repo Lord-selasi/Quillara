@@ -57,7 +57,7 @@ class Settings(BaseSettings):
 
     # Email (Resend)
     RESEND_API_KEY: str = ""
-    EMAIL_FROM: str = "noreply@quillara.app"
+    EMAIL_FROM: str = "noreply@quillara.org"
     EMAIL_FROM_NAME: str = "Quillara"
 
     # Frontend base URL (used in reset email links)
@@ -65,6 +65,9 @@ class Settings(BaseSettings):
 
     # Password reset token TTL
     RESET_TOKEN_EXPIRE_MINUTES: int = 30
+
+    # Email verification token TTL
+    EMAIL_VERIFICATION_EXPIRE_MINUTES: int = 24 * 60  # 24 hours
 
     # Upload limits (total document count per user)
     FREE_TIER_UPLOAD_LIMIT: int = Field(default=5, gt=0)

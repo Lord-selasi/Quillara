@@ -319,6 +319,7 @@ class TestResetPassword:
         db = TestingSessionLocal()
         try:
             user = db.query(User).filter(User.email == data["email"]).first()
+            user.email_verified = True
             user.reset_token = token_hash
             user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
             db.commit()

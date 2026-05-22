@@ -105,12 +105,27 @@ def unique_user() -> dict:
     }
 
 
+def verify_user_in_db(user_id: int) -> None:
+    """Bypass email verification for test users by directly setting email_verified."""
+    from app.models.user import User
+    db = TestingSessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if user:
+            user.email_verified = True
+            db.commit()
+    finally:
+        db.close()
+
+
 @pytest.fixture(scope="session")
 def registered_user(client):
     data = unique_user()
     response = client.post("/api/v1/auth/register", json=data)
     assert response.status_code == 201
-    return {**response.json(), "password": data["password"]}
+    user = response.json()
+    verify_user_in_db(user["id"])
+    return {**user, "password": data["password"]}
 
 
 @pytest.fixture(scope="session")

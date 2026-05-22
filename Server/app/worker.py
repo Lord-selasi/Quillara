@@ -1,7 +1,7 @@
 import logging
 
 from arq.connections import RedisSettings
-from app.tasks.email import send_password_reset_email
+from app.tasks.email import send_password_reset_email, send_verification_email
 from app.tasks.processing import init_semaphore, process_document
 from app.config import settings
 
@@ -89,7 +89,7 @@ class WorkerSettings:
     Run the worker with:
         python -m arq app.worker.WorkerSettings
     """
-    functions = [send_password_reset_email, process_document]
+    functions = [send_password_reset_email, send_verification_email, process_document]
     redis_settings = parse_redis_settings(settings.REDIS_URL)
     on_startup = startup
     on_shutdown = shutdown

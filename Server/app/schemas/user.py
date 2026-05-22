@@ -31,13 +31,14 @@ class UserLogin(BaseModel):
     email_or_username: str
     password: str
 
-# Schema for returning user data 
+# Schema for returning user data
 class UserResponse(BaseModel):
     id: int
     email: str
     username: str
     is_active: bool
     is_premium: bool
+    email_verified: bool
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -83,6 +84,10 @@ class TokenData(BaseModel):
 
 
 class ForgotPassword(BaseModel):
+    email: EmailStr
+
+
+class ResendVerification(BaseModel):
     email: EmailStr
 
 

@@ -32,6 +32,12 @@ class User(Base):
     )
     
 
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, server_default="false")
+    email_verification_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
+    email_verification_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     reset_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
     reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True

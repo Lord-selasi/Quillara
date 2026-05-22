@@ -33,6 +33,11 @@ _DOI_RE = re.compile(
     r"(?:https?://(?:dx\.)?doi\.org/|doi:)(10\.[^\s/?#]+/[^\s?#]+)",
     re.IGNORECASE,
 )
+# Matches a DOI embedded in any publisher URL path, e.g. dl.acm.org/doi/epdf/10.1145/...
+_DOI_PATH_RE = re.compile(
+    r"/(10\.\d{4,}(?:\.\d+)*/[^\s/?#]+)",
+    re.IGNORECASE,
+)
 
 _PRIVATE_NETWORKS = [
     ipaddress.ip_network("10.0.0.0/8"),
@@ -237,6 +242,23 @@ async def resolve_url(url: str) -> tuple[bytes, str]:
         if not filename.lower().endswith(".pdf"):
             filename += ".pdf"
         return data, filename
+
+    # --- DOI embedded in publisher URL path (e.g. dl.acm.org/doi/epdf/10.1145/...) ---
+    m = _DOI_PATH_RE.search(urlparse(url).path)
+    if m:
+        doi = m.group(1)
+        pdf_url = await _doi_to_pdf_url(doi)
+        if pdf_url:
+            data, cd_filename = await _fetch_bytes(pdf_url)
+            safe_doi = re.sub(r"[^\w.\-]", "_", doi)[:80]
+            filename = cd_filename or f"doi_{safe_doi}.pdf"
+            if not filename.lower().endswith(".pdf"):
+                filename += ".pdf"
+            return data, filename
+        raise URLResolveError(
+            "No freely available PDF was found for this DOI. "
+            "The paper may be paywalled with no open-access version."
+        )
 
     # --- Direct PDF URL ---
     data, cd_filename = await _fetch_bytes(url)

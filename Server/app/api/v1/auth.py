@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse, ChangePassword, ForgotPassword, ResetPassword
+from app.schemas.user import UserCreate, UserResponse, ChangePassword, ForgotPassword, ResetPassword, ResendVerification
 from app.core.security import (
     get_password_hash,
     verify_password,
@@ -30,17 +30,23 @@ _FORGOT_PASSWORD_MIN_LATENCY = 0.25
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED,
              dependencies=[Depends(register_rate_limit)])
-async def register(user_data: UserCreate, db: Session = Depends(get_db)):
+async def register(request: Request, user_data: UserCreate, db: Session = Depends(get_db)):
     # Pre-check for cleaner error messages (still protected by unique constraint below)
     if db.query(User).filter(User.email == user_data.email).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
     if db.query(User).filter(User.username == user_data.username).first():
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
 
+    verification_token = secrets.token_urlsafe(32)
     new_user = User(
         email=user_data.email,
         username=user_data.username,
         hashed_password=get_password_hash(user_data.password),
+        email_verified=False,
+        email_verification_token=hashlib.sha256(verification_token.encode()).hexdigest(),
+        email_verification_token_expires_at=datetime.now(timezone.utc) + timedelta(
+            minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES
+        ),
     )
     db.add(new_user)
     try:
@@ -49,6 +55,16 @@ async def register(user_data: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
     db.refresh(new_user)
+
+    verification_url = f"{settings.FRONTEND_URL}/verify-email?token={verification_token}"
+    arq_pool = request.app.state.arq_pool
+    await arq_pool.enqueue_job(
+        "send_verification_email",
+        new_user.email,
+        new_user.username,
+        verification_url,
+    )
+
     return new_user
 
 
@@ -87,6 +103,12 @@ async def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email/username or password",
             headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="email_not_verified",
         )
 
     access_token = create_access_token(
@@ -224,3 +246,61 @@ async def reset_password(
     db.commit()
 
     return {"message": "Password reset successfully. You can now log in."}
+
+
+@router.get("/verify-email", status_code=status.HTTP_200_OK)
+async def verify_email(token: str, db: Session = Depends(get_db)):
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    user = db.query(User).filter(User.email_verification_token == token_hash).first()
+
+    if not user or user.email_verification_token_expires_at is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification link.")
+
+    expires_at = user.email_verification_token_expires_at
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+    if datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired verification link.")
+
+    user.email_verified = True
+    user.email_verification_token = None
+    user.email_verification_token_expires_at = None
+    db.commit()
+
+    return {"message": "Email verified successfully. You can now log in."}
+
+
+@router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED,
+             dependencies=[Depends(forgot_rate_limit)])
+async def resend_verification(
+    data: ResendVerification,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    _start = time.monotonic()
+
+    user = db.query(User).filter(User.email == data.email).first()
+
+    if user and user.is_active and not user.email_verified:
+        verification_token = secrets.token_urlsafe(32)
+        user.email_verification_token = hashlib.sha256(verification_token.encode()).hexdigest()
+        user.email_verification_token_expires_at = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES
+        )
+        db.commit()
+
+        verification_url = f"{settings.FRONTEND_URL}/verify-email?token={verification_token}"
+        arq_pool = request.app.state.arq_pool
+        await arq_pool.enqueue_job(
+            "send_verification_email",
+            user.email,
+            user.username,
+            verification_url,
+        )
+
+    # Constant-time response to prevent email enumeration.
+    elapsed = time.monotonic() - _start
+    await asyncio.sleep(max(0.0, _FORGOT_PASSWORD_MIN_LATENCY - elapsed))
+
+    return {"message": "If that email is registered and unverified, a new verification link has been sent."}
