@@ -167,10 +167,26 @@ async def _fetch_arxiv(arxiv_id: str) -> tuple[bytes, str]:
     return data, filename
 
 
-async def _doi_to_pdf_url(doi: str) -> str | None:
-    """Chain Unpaywall → Semantic Scholar → OpenAlex; return first PDF URL found."""
+def _is_direct_pdf_url(url: str) -> bool:
+    """Return True only if the URL is likely a direct PDF, not a landing page."""
+    if not url:
+        return False
+    # DOI resolvers and publisher landing pages are never direct PDFs
+    _LANDING_PAGE_HOSTS = ("doi.org", "dx.doi.org", "dl.acm.org", "link.springer.com",
+                           "ieeexplore.ieee.org", "www.nature.com", "www.science.org")
+    from urllib.parse import urlparse
+    host = urlparse(url).netloc.lower().lstrip("www.")
+    if any(host == h or host.endswith("." + h) for h in _LANDING_PAGE_HOSTS):
+        return False
+    if url.endswith((".html", ".htm")):
+        return False
+    return True
 
-    # 1. Unpaywall
+
+async def _doi_to_pdf_url(doi: str) -> str | None:
+    """Chain Unpaywall → Semantic Scholar → OpenAlex; return first direct PDF URL found."""
+
+    # 1. Unpaywall — url_for_pdf is always a direct PDF link when present
     try:
         async with httpx.AsyncClient(timeout=10, headers=_HEADERS) as client:
             resp = await client.get(
@@ -180,7 +196,7 @@ async def _doi_to_pdf_url(doi: str) -> str | None:
             if resp.status_code == 200:
                 loc = resp.json().get("best_oa_location") or {}
                 url = loc.get("url_for_pdf")
-                if url and not url.endswith((".html", ".htm")):
+                if url and _is_direct_pdf_url(url):
                     logger.info("Unpaywall resolved DOI %s", doi)
                     return url
     except Exception as exc:
@@ -195,7 +211,7 @@ async def _doi_to_pdf_url(doi: str) -> str | None:
             )
             if resp.status_code == 200:
                 url = (resp.json().get("openAccessPdf") or {}).get("url")
-                if url:
+                if url and _is_direct_pdf_url(url):
                     logger.info("Semantic Scholar resolved DOI %s", doi)
                     return url
     except Exception as exc:
@@ -209,7 +225,7 @@ async def _doi_to_pdf_url(doi: str) -> str | None:
             )
             if resp.status_code == 200:
                 url = (resp.json().get("open_access") or {}).get("oa_url")
-                if url:
+                if url and _is_direct_pdf_url(url):
                     logger.info("OpenAlex resolved DOI %s", doi)
                     return url
     except Exception as exc:
