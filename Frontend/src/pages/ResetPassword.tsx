@@ -37,15 +37,15 @@ export default function ResetPassword() {
   const onSubmit = (data: FormValues) => resetPassword.mutate({ token, ...data })
 
   const shell = (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-white dark:bg-slate-950 px-4">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute left-1/2 top-1/3 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[120px]" />
       </div>
       <div className="relative w-full max-w-md">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-2xl">
           {!token ? (
             <div className="text-center">
-              <p className="text-sm text-slate-400">Invalid or missing reset token.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Invalid or missing reset token.</p>
               <Link
                 to="/forgot-password"
                 className="mt-4 inline-block text-sm font-medium text-violet-400 hover:text-violet-300 transition"
@@ -59,8 +59,8 @@ export default function ResetPassword() {
                 <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
                   Quillara
                 </Link>
-                <h1 className="mt-4 text-2xl font-bold text-white">Set new password</h1>
-                <p className="mt-1 text-sm text-slate-400">Choose a strong password.</p>
+                <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Set new password</h1>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Choose a strong password.</p>
               </div>
 
               {resetPassword.isError && (

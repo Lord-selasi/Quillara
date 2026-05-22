@@ -54,7 +54,7 @@ export default function Register() {
     registerMutation.mutate({ email, username, password })
 
   return (
-    <div className="flex min-h-screen bg-slate-950">
+    <div className="flex min-h-screen bg-white dark:bg-slate-950">
       {/* ── Left — form ── */}
       <div className="flex flex-1 flex-col justify-center px-6 py-12 sm:px-10 lg:px-16 xl:px-24">
         <div className="mx-auto w-full max-w-sm">
@@ -65,8 +65,8 @@ export default function Register() {
             >
               Quillara
             </Link>
-            <h1 className="mt-6 text-2xl font-bold text-white">Create your account</h1>
-            <p className="mt-1.5 text-sm text-slate-400">
+            <h1 className="mt-6 text-2xl font-bold text-slate-900 dark:text-white">Create your account</h1>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               Free to start. No credit card required.
             </p>
           </div>
@@ -124,7 +124,7 @@ export default function Register() {
       </div>
 
       {/* ── Right — brand panel (hidden on mobile) ── */}
-      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-800 bg-gradient-to-br from-violet-950/60 via-slate-900 to-slate-950 px-12 xl:px-16">
+      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-300 dark:border-slate-800 bg-gradient-to-br from-violet-950/60 via-slate-900 to-slate-950 px-12 xl:px-16">
         <div className="pointer-events-none absolute top-1/4 left-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[100px]" />
 
         <div className="relative">
@@ -145,7 +145,7 @@ export default function Register() {
             {highlights.map(({ icon: Icon, title, desc }) => (
               <div
                 key={title}
-                className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"
+                className="rounded-xl border border-slate-700/50 bg-slate-800/60 p-4"
               >
                 <div className="mb-2.5 flex h-7 w-7 items-center justify-center rounded-lg border border-violet-700/40 bg-violet-900/40">
                   <Icon size={14} className="text-violet-400" />

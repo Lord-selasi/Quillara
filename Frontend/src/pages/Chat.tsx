@@ -101,7 +101,7 @@ function MessageBubble({ msg }: { msg: ChatMessage | { id: string; role: 'assist
         className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
           isUser
             ? 'rounded-tr-sm bg-violet-600 text-white'
-            : 'rounded-tl-sm bg-slate-800 text-slate-100 ring-1 ring-slate-700/60'
+            : 'rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 ring-1 ring-slate-200/60 dark:ring-slate-700/60'
         }`}
       >
         {'streaming' in msg && msg.streaming && msg.content === '' ? (
@@ -113,18 +113,18 @@ function MessageBubble({ msg }: { msg: ChatMessage | { id: string; role: 'assist
             remarkPlugins={[remarkGfm]}
             components={{
               p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
-              strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-              ul: ({ children }) => <ul className="my-2 space-y-1 pl-4 list-disc marker:text-slate-500">{children}</ul>,
-              ol: ({ children }) => <ol className="my-2 space-y-1 pl-4 list-decimal marker:text-slate-500">{children}</ol>,
+              strong: ({ children }) => <strong className="font-semibold text-slate-900 dark:text-white">{children}</strong>,
+              ul: ({ children }) => <ul className="my-2 space-y-1 pl-4 list-disc marker:text-slate-400 dark:marker:text-slate-500">{children}</ul>,
+              ol: ({ children }) => <ol className="my-2 space-y-1 pl-4 list-decimal marker:text-slate-400 dark:marker:text-slate-500">{children}</ol>,
               li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-              code: ({ children }) => <code className="rounded bg-slate-700/60 px-1 py-0.5 text-xs font-mono text-violet-300">{children}</code>,
-              pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs font-mono text-slate-300 ring-1 ring-slate-700">{children}</pre>,
+              code: ({ children }) => <code className="rounded bg-slate-200/60 dark:bg-slate-700/60 px-1 py-0.5 text-xs font-mono text-violet-600 dark:text-violet-300">{children}</code>,
+              pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-lg bg-slate-200 dark:bg-slate-900 p-3 text-xs font-mono text-slate-700 dark:text-slate-300 ring-1 ring-slate-300 dark:ring-slate-700">{children}</pre>,
               a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-violet-400 underline underline-offset-2 hover:text-violet-300">{children}</a>,
-              h1: ({ children }) => <p className="mb-1 font-semibold text-white">{children}</p>,
-              h2: ({ children }) => <p className="mb-1 font-semibold text-white">{children}</p>,
-              h3: ({ children }) => <p className="mb-1 font-medium text-slate-200">{children}</p>,
-              hr: () => <hr className="my-3 border-slate-700" />,
-              blockquote: ({ children }) => <blockquote className="border-l-2 border-violet-700 pl-3 text-slate-400 italic">{children}</blockquote>,
+              h1: ({ children }) => <p className="mb-1 font-semibold text-slate-900 dark:text-white">{children}</p>,
+              h2: ({ children }) => <p className="mb-1 font-semibold text-slate-900 dark:text-white">{children}</p>,
+              h3: ({ children }) => <p className="mb-1 font-medium text-slate-700 dark:text-slate-200">{children}</p>,
+              hr: () => <hr className="my-3 border-slate-300 dark:border-slate-700" />,
+              blockquote: ({ children }) => <blockquote className="border-l-2 border-violet-700 pl-3 text-slate-500 dark:text-slate-400 italic">{children}</blockquote>,
             }}
           >
             {msg.content}
@@ -192,11 +192,11 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
-        className="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
+        className="w-full max-w-lg rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-4">
-          <h2 className="font-semibold text-white">New Research Chat</h2>
-          <button onClick={onClose} className="text-slate-500 transition hover:text-white">
+        <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 px-6 py-4">
+          <h2 className="font-semibold text-slate-900 dark:text-white">New Research Chat</h2>
+          <button onClick={onClose} className="text-slate-500 transition hover:text-slate-900 dark:hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -204,8 +204,8 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
         <div className="space-y-5 p-6">
           {/* Optional title */}
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-400">
-              Title <span className="text-slate-600">(optional)</span>
+            <label className="mb-1.5 block text-xs font-medium text-slate-500 dark:text-slate-400">
+              Title <span className="text-slate-400 dark:text-slate-600">(optional)</span>
             </label>
             <input
               type="text"
@@ -213,19 +213,18 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-violet-600 focus:ring-1 focus:ring-violet-600/40"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-500 outline-none focus:border-violet-600 focus:ring-1 focus:ring-violet-600/40"
             />
           </div>
 
           {/* Mode picker */}
           <div>
-            <label className="mb-2 block text-xs font-medium text-slate-400">Mode</label>
+            <label className="mb-2 block text-xs font-medium text-slate-500 dark:text-slate-400">Mode</label>
             <div className="grid grid-cols-3 gap-2">
               {(Object.entries(MODE_META) as [ChatMode, typeof MODE_META[ChatMode]][]).map(([m, meta]) => {
                 const Icon = meta.icon
                 const active = mode === m
 
-                // Derive trial state for pro-only modes
                 let trialLeft: number | null = null
                 let trialExhausted = false
                 if (!isPro && m === 'gap_analysis' && billing?.trial) {
@@ -244,15 +243,14 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
                     onClick={() => locked ? upgrade.mutate() : setMode(m)}
                     className={`relative flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition ${
                       locked
-                        ? 'border-slate-700/50 bg-slate-800/30 text-slate-500 cursor-pointer'
+                        ? 'border-slate-300/50 dark:border-slate-700/50 bg-slate-100/30 dark:bg-slate-800/30 text-slate-500 cursor-pointer'
                         : active
                           ? 'border-violet-600 bg-violet-950/40 text-white'
-                          : 'border-slate-700 bg-slate-800/50 text-slate-400 hover:border-slate-600 hover:text-slate-200'
+                          : 'border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200'
                     }`}
                   >
                     <Icon className={`h-4 w-4 ${active && !locked ? 'text-violet-400' : ''}`} />
                     <span className="text-xs font-medium">{meta.label}</span>
-                    {/* Badge: trial remaining, exhausted (Pro), or nothing */}
                     {!isPro && PRO_MODES.has(m) && (
                       <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-semibold border ${
                         trialExhausted
@@ -281,17 +279,17 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
 
           {/* Document selector */}
           <div>
-            <label className="mb-2 block text-xs font-medium text-slate-400">
+            <label className="mb-2 block text-xs font-medium text-slate-500 dark:text-slate-400">
               Papers to include ({selected.size} selected)
             </label>
             {ready.length === 0 ? (
               <p className="text-sm text-slate-500">No ready papers. Upload some first.</p>
             ) : (
-              <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-800/50 p-2">
+              <div className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/50 p-2">
                 {ready.map((doc) => (
                   <label
                     key={doc.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-slate-700/50"
+                    className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 transition hover:bg-slate-200/50 dark:hover:bg-slate-700/50"
                   >
                     <input
                       type="checkbox"
@@ -300,7 +298,7 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
                       className="h-4 w-4 accent-violet-600"
                     />
                     <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-                    <span className="truncate text-sm text-slate-200">{doc.original_filename}</span>
+                    <span className="truncate text-sm text-slate-700 dark:text-slate-200">{doc.original_filename}</span>
                   </label>
                 ))}
               </div>
@@ -308,10 +306,10 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-slate-800 px-6 py-4">
+        <div className="flex justify-end gap-3 border-t border-slate-200 dark:border-slate-800 px-6 py-4">
           <button
             onClick={onClose}
-            className="rounded-lg px-4 py-2 text-sm text-slate-400 transition hover:text-white"
+            className="rounded-lg px-4 py-2 text-sm text-slate-500 dark:text-slate-400 transition hover:text-slate-900 dark:hover:text-white"
           >
             Cancel
           </button>
@@ -353,12 +351,10 @@ export default function Chat() {
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
 
-  // Pagination state — older messages prepended when user clicks "Load earlier"
   const [extraMessages, setExtraMessages] = useState<ChatMessage[]>([])
   const [hasMoreAbove, setHasMoreAbove] = useState<boolean | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
 
-  // Message count — updated from SSE done events; initialised from session total
   const [sessionMsgCount, setSessionMsgCount] = useState(0)
   const atLimit = sessionMsgCount >= MSG_LIMIT
   const nearLimit = sessionMsgCount >= MSG_WARN && !atLimit
@@ -366,7 +362,6 @@ export default function Chat() {
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Reset per-session state when active session changes
   useEffect(() => {
     setExtraMessages([])
     setHasMoreAbove(null)
@@ -378,19 +373,16 @@ export default function Chat() {
     }
   }, [activeId])
 
-  // Sync total count from initial session load
   useEffect(() => {
     if (sessionDetail?.total_message_count) {
       setSessionMsgCount(sessionDetail.total_message_count)
     }
   }, [sessionDetail?.total_message_count])
 
-  // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [sessionDetail?.messages, streamingMsg?.content])
 
-  // Auto-resize textarea
   function resizeTextarea() {
     const el = textareaRef.current
     if (!el) return
@@ -500,14 +492,14 @@ export default function Chat() {
       {/* ------------------------------------------------------------------ */}
       <aside className={`
         absolute sm:relative z-20 sm:z-auto
-        flex w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-900/50
+        flex w-64 shrink-0 flex-col border-r border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50
         h-full transition-transform duration-200
         ${sidebarOpen ? 'translate-x-0' : '-translate-x-full sm:translate-x-0'}
       `}>
-        <div className="border-b border-slate-800 p-4">
+        <div className="border-b border-slate-200 dark:border-slate-800 p-4">
           <div className="mb-3 flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-violet-400" />
-            <span className="text-sm font-semibold text-white">Research Chat</span>
+            <span className="text-sm font-semibold text-slate-900 dark:text-white">Research Chat</span>
           </div>
           <button
             onClick={() => setShowNewModal(true)}
@@ -522,14 +514,14 @@ export default function Chat() {
           {sessionsLoading && (
             <div className="space-y-2 p-2">
               {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-800" />
+                <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-200 dark:bg-slate-800" />
               ))}
             </div>
           )}
 
           {!sessionsLoading && sessions.length === 0 && (
             <div className="mt-8 px-3 text-center">
-              <MessageSquare className="mx-auto mb-2 h-8 w-8 text-slate-700" />
+              <MessageSquare className="mx-auto mb-2 h-8 w-8 text-slate-300 dark:text-slate-700" />
               <p className="text-xs text-slate-500">No chats yet</p>
             </div>
           )}
@@ -547,12 +539,12 @@ export default function Chat() {
                   onClick={() => setActiveId(s.id)}
                   className={`group relative w-full rounded-lg p-3 text-left transition ${
                     activeId === s.id
-                      ? 'bg-slate-800 ring-1 ring-slate-700'
-                      : 'hover:bg-slate-800/60'
+                      ? 'bg-slate-200 dark:bg-slate-800 ring-1 ring-slate-300 dark:ring-slate-700'
+                      : 'hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="truncate text-sm font-medium text-slate-200">{s.title}</p>
+                    <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{s.title}</p>
                     {confirmDeleteId === s.id ? (
                       <div className="flex shrink-0 items-center gap-1">
                         <button
@@ -565,7 +557,7 @@ export default function Chat() {
                         <button
                           onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(null) }}
                           aria-label="Cancel delete"
-                          className="rounded px-1.5 py-0.5 text-xs font-medium text-slate-500 hover:text-slate-300 transition"
+                          className="rounded px-1.5 py-0.5 text-xs font-medium text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition"
                         >
                           Cancel
                         </button>
@@ -574,7 +566,7 @@ export default function Chat() {
                       <button
                         onClick={(e) => handleDeleteSession(s.id, e)}
                         aria-label="Delete session"
-                        className="shrink-0 text-slate-600 opacity-0 transition hover:text-red-400 group-hover:opacity-100"
+                        className="shrink-0 text-slate-400 dark:text-slate-600 opacity-0 transition hover:text-red-400 group-hover:opacity-100"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -582,7 +574,7 @@ export default function Chat() {
                   </div>
                   <div className="mt-1.5 flex items-center gap-2">
                     <ModeBadge mode={s.mode} />
-                    <span className="text-xs text-slate-600">
+                    <span className="text-xs text-slate-400 dark:text-slate-600">
                       {new Date(s.updated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                     </span>
                   </div>
@@ -603,7 +595,7 @@ export default function Chat() {
             <button
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sessions sidebar"
-              className="absolute top-3 left-3 sm:hidden p-1.5 rounded-md text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+              className="absolute top-3 left-3 sm:hidden p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
             >
               <PanelLeft className="h-4 w-4" />
             </button>
@@ -613,8 +605,8 @@ export default function Chat() {
             </div>
 
             <div>
-              <h2 className="text-xl font-bold text-white">Your AI Research Assistant</h2>
-              <p className="mt-1.5 text-sm text-slate-400 max-w-xs mx-auto">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Your AI Research Assistant</h2>
+              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
                 Choose a mode below to start a new chat session backed by your uploaded papers.
               </p>
             </div>
@@ -626,16 +618,16 @@ export default function Chat() {
                   <button
                     key={m}
                     onClick={() => setShowNewModal(true)}
-                    className="group flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3.5 text-left transition hover:border-violet-700/50 hover:bg-violet-900/10"
+                    className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 px-4 py-3.5 text-left transition hover:border-violet-700/50 hover:bg-violet-900/10"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
                       <Icon className="h-4 w-4 text-violet-400" />
                     </div>
                     <div className="min-w-0 text-left">
-                      <p className="text-sm font-semibold text-slate-200">{meta.label}</p>
+                      <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{meta.label}</p>
                       <p className="text-xs text-slate-500">{meta.description}</p>
                     </div>
-                    <ChevronDown className="ml-auto h-4 w-4 -rotate-90 shrink-0 text-slate-600 transition group-hover:text-violet-400" />
+                    <ChevronDown className="ml-auto h-4 w-4 -rotate-90 shrink-0 text-slate-400 dark:text-slate-600 transition group-hover:text-violet-400" />
                   </button>
                 )
               })}
@@ -653,22 +645,22 @@ export default function Chat() {
           <>
             {/* Session header */}
             {sessionDetail && (
-              <div className="flex items-center gap-3 border-b border-slate-800 px-3 py-3 sm:px-5">
+              <div className="flex items-center gap-3 border-b border-slate-200 dark:border-slate-800 px-3 py-3 sm:px-5">
                 <button
                   onClick={() => setSidebarOpen(true)}
                   aria-label="Open sessions sidebar"
-                  className="sm:hidden shrink-0 p-1.5 rounded-md text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+                  className="sm:hidden shrink-0 p-1.5 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
                 >
                   <PanelLeft className="h-4 w-4" />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-sm font-semibold text-white">{sessionDetail.title}</h2>
+                  <h2 className="truncate text-sm font-semibold text-slate-900 dark:text-white">{sessionDetail.title}</h2>
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <ModeBadge mode={sessionDetail.mode} />
                     {sessionDetail.document_ids.map((id) => (
                       <span
                         key={id}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-xs text-slate-400"
+                        className="inline-flex items-center gap-1 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 px-2 py-0.5 text-xs text-slate-500 dark:text-slate-400"
                       >
                         <FileText className="h-2.5 w-2.5" />
                         {docMap[id] ?? `Document ${id}`}
@@ -687,7 +679,7 @@ export default function Chat() {
                   <button
                     onClick={loadEarlier}
                     disabled={loadingMore}
-                    className="flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-4 py-1.5 text-xs font-medium text-slate-400 transition hover:border-slate-600 hover:text-slate-200 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 px-4 py-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 transition hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50"
                   >
                     <ChevronDown className="h-3 w-3 rotate-180" />
                     {loadingMore ? 'Loading…' : 'Load earlier messages'}
@@ -697,7 +689,7 @@ export default function Chat() {
 
               {displayMessages.length === 0 && !sending && (
                 <div className="flex h-full items-center justify-center">
-                  <p className="text-sm text-slate-600">Send a message to start the conversation.</p>
+                  <p className="text-sm text-slate-400 dark:text-slate-600">Send a message to start the conversation.</p>
                 </div>
               )}
               {displayMessages.map((msg) => (
@@ -719,8 +711,8 @@ export default function Chat() {
             )}
 
             {/* Input */}
-            <div className="border-t border-slate-800 bg-slate-900/60 p-4">
-              <div className={`flex items-end gap-3 rounded-xl border bg-slate-800/60 px-4 py-3 transition ${atLimit ? 'border-slate-700 opacity-50' : 'border-slate-700 focus-within:border-violet-600/60 focus-within:ring-1 focus-within:ring-violet-600/20'}`}>
+            <div className="border-t border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/60 p-4">
+              <div className={`flex items-end gap-3 rounded-xl border bg-slate-100/60 dark:bg-slate-800/60 px-4 py-3 transition ${atLimit ? 'border-slate-300 dark:border-slate-700 opacity-50' : 'border-slate-300 dark:border-slate-700 focus-within:border-violet-600/60 focus-within:ring-1 focus-within:ring-violet-600/20'}`}>
                 <textarea
                   ref={textareaRef}
                   rows={1}
@@ -733,7 +725,7 @@ export default function Chat() {
                   onKeyDown={handleKeyDown}
                   placeholder={atLimit ? 'Message limit reached — start a new chat' : 'Ask a question, request gap analysis…'}
                   disabled={sending || atLimit}
-                  className="flex-1 resize-none bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none disabled:opacity-50"
+                  className="flex-1 resize-none bg-transparent text-sm text-slate-800 dark:text-slate-100 placeholder-slate-500 outline-none disabled:opacity-50"
                   style={{ maxHeight: 160 }}
                 />
                 <button
@@ -745,7 +737,7 @@ export default function Chat() {
                   <Send className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="mt-2 text-center text-xs text-slate-600">
+              <p className="mt-2 text-center text-xs text-slate-400 dark:text-slate-600">
                 Shift + Enter for new line
               </p>
             </div>

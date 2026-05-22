@@ -38,7 +38,7 @@ export default function Login() {
   const onSubmit = (data: FormValues) => login.mutate(data)
 
   return (
-    <div className="flex min-h-screen bg-slate-950">
+    <div className="flex min-h-screen bg-white dark:bg-slate-950">
       {/* ── Left — form ── */}
       <div className="flex flex-1 flex-col justify-center px-6 py-12 sm:px-10 lg:px-16 xl:px-24">
         <div className="mx-auto w-full max-w-sm">
@@ -49,8 +49,8 @@ export default function Login() {
             >
               Quillara
             </Link>
-            <h1 className="mt-6 text-2xl font-bold text-white">Welcome back</h1>
-            <p className="mt-1.5 text-sm text-slate-400">Sign in to your research workspace</p>
+            <h1 className="mt-6 text-2xl font-bold text-slate-900 dark:text-white">Welcome back</h1>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Sign in to your research workspace</p>
           </div>
 
           <div className="flex flex-col gap-3 mb-4">
@@ -101,7 +101,7 @@ export default function Login() {
       </div>
 
       {/* ── Right — brand panel (hidden on mobile) ── */}
-      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-800 bg-gradient-to-br from-violet-950/60 via-slate-900 to-slate-950 px-12 xl:px-16">
+      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-300 dark:border-slate-800 bg-gradient-to-br from-violet-950/60 via-slate-900 to-slate-950 px-12 xl:px-16">
         {/* Background glow */}
         <div className="pointer-events-none absolute top-1/4 left-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[100px]" />
         <div className="pointer-events-none absolute bottom-0 right-0 h-[250px] w-[250px] rounded-full bg-cyan-500/5 blur-[80px]" />

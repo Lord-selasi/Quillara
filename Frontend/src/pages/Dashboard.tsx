@@ -25,7 +25,7 @@ function formatDate(iso: string) {
 
 function StatCardSkeleton() {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5">
       <Skeleton className="h-4 w-20 mb-4" />
       <Skeleton className="h-8 w-12" />
     </div>
@@ -79,9 +79,9 @@ export default function Dashboard() {
     {
       label: 'Total papers',
       value: documents.length,
-      color: 'text-white',
-      iconBg: 'bg-slate-800 border-slate-700',
-      icon: <BookMarked size={18} className="text-slate-400" />,
+      color: 'text-slate-900 dark:text-white',
+      iconBg: 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700',
+      icon: <BookMarked size={18} className="text-slate-500 dark:text-slate-400" />,
     },
   ]
 
@@ -89,14 +89,14 @@ export default function Dashboard() {
     <div className="space-y-8">
       {/* Header */}
       <motion.div custom={0} variants={fadeUp} initial="hidden" animate="show">
-        <h1 className="text-2xl font-bold text-white">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
           Welcome back,{' '}
           {user?.username
             ? <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">{user.username}</span>
-            : <span className="inline-block w-28 h-6 bg-slate-700 rounded animate-pulse align-middle" />
+            : <span className="inline-block w-28 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle" />
           }
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Your AI research workspace — upload, analyse, chat, and cite.
         </p>
       </motion.div>
@@ -130,7 +130,7 @@ export default function Dashboard() {
               variants={fadeUp}
               initial="hidden"
               animate="show"
-              className="rounded-xl border border-slate-800 bg-slate-900 p-5"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5"
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="text-xs font-medium uppercase tracking-widest text-slate-500">{label}</p>
@@ -150,30 +150,30 @@ export default function Dashboard() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Link
             to="/uploads"
-            className="group flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
+            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
               <Upload size={18} />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">Upload a paper</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Upload a paper</p>
               <p className="text-xs text-slate-500">PDF, DOCX, TXT or import via URL</p>
             </div>
-            <ArrowRight size={15} className="ml-auto shrink-0 text-slate-600 transition group-hover:text-violet-400" />
+            <ArrowRight size={15} className="ml-auto shrink-0 text-slate-400 dark:text-slate-600 transition group-hover:text-violet-400" />
           </Link>
 
           <Link
             to="/chat"
-            className="group flex items-center gap-4 rounded-xl border border-slate-800 bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
+            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
               <MessageSquare size={18} />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">Start a research chat</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Start a research chat</p>
               <p className="text-xs text-slate-500">Chat, gap analysis, or AI mentor</p>
             </div>
-            <ArrowRight size={15} className="ml-auto shrink-0 text-slate-600 transition group-hover:text-violet-400" />
+            <ArrowRight size={15} className="ml-auto shrink-0 text-slate-400 dark:text-slate-600 transition group-hover:text-violet-400" />
           </Link>
         </div>
       </motion.div>
@@ -213,16 +213,16 @@ export default function Dashboard() {
         </div>
 
         {isLoading ? (
-          <div className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
             {[0, 1, 2, 3].map((i) => <RecentRowSkeleton key={i} />)}
           </div>
         ) : recent.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 py-14 text-center">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800">
-              <FileText size={20} className="text-slate-600" />
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 py-14 text-center">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
+              <FileText size={20} className="text-slate-400 dark:text-slate-600" />
             </div>
-            <p className="text-sm font-medium text-slate-400">No papers yet</p>
-            <p className="mt-1 text-xs text-slate-600">Upload your first paper to get started.</p>
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">No papers yet</p>
+            <p className="mt-1 text-xs text-slate-400 dark:text-slate-600">Upload your first paper to get started.</p>
             <Link
               to="/uploads"
               className="mt-5 inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white shadow-lg shadow-violet-900/30 transition hover:bg-violet-500"
@@ -232,15 +232,15 @@ export default function Dashboard() {
             </Link>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/60 rounded-xl border border-slate-800 bg-slate-900 overflow-hidden">
+          <div className="divide-y divide-slate-200/60 dark:divide-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 overflow-hidden">
             {recent.map((doc) => (
               <Link
                 key={doc.id}
                 to="/uploads"
-                className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-slate-800/40"
+                className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-slate-100/40 dark:hover:bg-slate-800/40"
               >
                 <StatusDot status={doc.status} />
-                <span className="flex-1 truncate text-sm text-slate-200" title={doc.original_filename}>
+                <span className="flex-1 truncate text-sm text-slate-700 dark:text-slate-200" title={doc.original_filename}>
                   {doc.original_filename}
                 </span>
                 <span className="whitespace-nowrap text-xs text-slate-500">{formatDate(doc.created_at)}</span>

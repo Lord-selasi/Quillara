@@ -246,7 +246,7 @@ function StatusBadge({ status }: { status: DocumentStatus }) {
   )
 }
 
-const darkInput = 'w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500/30'
+const inputCls = 'w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none focus:ring-1 focus:ring-violet-500/30'
 
 function ChaptersTab({ doc }: { doc: Document }) {
   const [chapterIndex, setChapterIndex] = useState(0)
@@ -257,14 +257,14 @@ function ChaptersTab({ doc }: { doc: Document }) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Loader2 size={22} className="mb-3 animate-spin text-violet-400" />
-        <p className="text-sm text-slate-400">Processing document…</p>
-        <p className="mt-1 text-xs text-slate-600">Chapters appear once processing completes.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Processing document…</p>
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-600">Chapters appear once processing completes.</p>
       </div>
     )
   }
 
   if (isFetching) {
-    return <div className="py-12 text-center text-sm text-slate-400">Loading chapters…</div>
+    return <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">Loading chapters…</div>
   }
 
   if (!sections || sections.length === 0) {
@@ -284,7 +284,7 @@ function ChaptersTab({ doc }: { doc: Document }) {
         <button
           onClick={() => setChapterIndex((i) => Math.max(0, i - 1))}
           disabled={chapterIndex === 0}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-violet-600 hover:text-violet-400 disabled:cursor-not-allowed disabled:opacity-30"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 transition hover:border-violet-600 hover:text-violet-400 disabled:cursor-not-allowed disabled:opacity-30"
           aria-label="Previous chapter"
         >
           <ChevronLeft size={16} />
@@ -295,7 +295,7 @@ function ChaptersTab({ doc }: { doc: Document }) {
         <button
           onClick={() => setChapterIndex((i) => Math.min(total - 1, i + 1))}
           disabled={chapterIndex === total - 1}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-400 transition hover:border-violet-600 hover:text-violet-400 disabled:cursor-not-allowed disabled:opacity-30"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 transition hover:border-violet-600 hover:text-violet-400 disabled:cursor-not-allowed disabled:opacity-30"
           aria-label="Next chapter"
         >
           <ChevronRight size={16} />
@@ -308,7 +308,7 @@ function ChaptersTab({ doc }: { doc: Document }) {
         </p>
       )}
       {current.summary ? (
-        <p className="text-sm leading-relaxed text-slate-300">{current.summary}</p>
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{current.summary}</p>
       ) : (
         <p className="text-sm italic text-slate-500">Summary not available for this section.</p>
       )}
@@ -375,13 +375,13 @@ function CitationTab({ doc }: { doc: Document }) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Loader2 size={22} className="mb-3 animate-spin text-violet-400" />
-        <p className="text-sm text-slate-400">Processing document…</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Processing document…</p>
       </div>
     )
   }
 
   if (isLoading) {
-    return <div className="py-12 text-center text-sm text-slate-400">Loading citation data…</div>
+    return <div className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">Loading citation data…</div>
   }
 
   return (
@@ -409,7 +409,7 @@ function CitationTab({ doc }: { doc: Document }) {
               className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                 style === s
                   ? 'bg-violet-600 text-white shadow-lg shadow-violet-900/30'
-                  : 'border border-slate-700 bg-slate-800 text-slate-400 hover:border-violet-600 hover:text-violet-300'
+                  : 'border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:border-violet-600 hover:text-violet-300'
               }`}
             >
               {s}
@@ -426,7 +426,7 @@ function CitationTab({ doc }: { doc: Document }) {
             onChange={update('author')}
             onBlur={handleBlur}
             placeholder="e.g. Smith, Jane and Doe, John"
-            className={darkInput}
+            className={inputCls}
           />
         </div>
         <div className="col-span-2">
@@ -436,7 +436,7 @@ function CitationTab({ doc }: { doc: Document }) {
             onChange={update('title')}
             onBlur={handleBlur}
             placeholder="Paper title"
-            className={darkInput}
+            className={inputCls}
           />
         </div>
         <div>
@@ -446,7 +446,7 @@ function CitationTab({ doc }: { doc: Document }) {
             onChange={update('year')}
             onBlur={handleBlur}
             placeholder="2024"
-            className={darkInput}
+            className={inputCls}
           />
         </div>
         <div>
@@ -455,7 +455,7 @@ function CitationTab({ doc }: { doc: Document }) {
             value={meta.thesisType}
             onChange={update('thesisType')}
             onBlur={handleBlur}
-            className={darkInput}
+            className={inputCls}
           >
             {THESIS_TYPES.map((t) => (
               <option key={t} value={t}>{t}</option>
@@ -469,7 +469,7 @@ function CitationTab({ doc }: { doc: Document }) {
             onChange={update('institution')}
             onBlur={handleBlur}
             placeholder="e.g. University of Oxford"
-            className={darkInput}
+            className={inputCls}
           />
         </div>
         <div className="col-span-2">
@@ -479,7 +479,7 @@ function CitationTab({ doc }: { doc: Document }) {
             onChange={update('url')}
             onBlur={handleBlur}
             placeholder="https://…"
-            className={darkInput}
+            className={inputCls}
           />
         </div>
       </div>
@@ -500,12 +500,12 @@ function CitationTab({ doc }: { doc: Document }) {
                 )}
               </button>
             </div>
-            <div className="rounded-lg border border-slate-700 bg-slate-800/60 px-4 py-3 font-mono text-sm leading-relaxed text-slate-300">
+            <div className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 px-4 py-3 font-mono text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {citation}
             </div>
           </>
         ) : (
-          <div className="rounded-lg border border-dashed border-slate-700 px-4 py-3 text-center text-sm text-slate-500">
+          <div className="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 px-4 py-3 text-center text-sm text-slate-500">
             Fill in author, title, year, and institution to generate a citation.
           </div>
         )}
@@ -537,7 +537,7 @@ function PaperCard({ paper, onImport, importing }: {
     : 'Unknown authors'
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 transition hover:border-slate-700">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-4 transition hover:border-slate-300 dark:hover:border-slate-700">
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${RELATION_COLORS[paper.relation]}`}>
           {RELATION_LABELS[paper.relation]}
@@ -556,11 +556,11 @@ function PaperCard({ paper, onImport, importing }: {
         )}
       </div>
 
-      <p className="mb-1 text-sm font-semibold leading-snug text-slate-200">{paper.title}</p>
+      <p className="mb-1 text-sm font-semibold leading-snug text-slate-700 dark:text-slate-200">{paper.title}</p>
       <p className="mb-3 text-xs text-slate-500">{authorStr}</p>
 
       {paper.abstract && (
-        <p className="mb-3 line-clamp-3 text-xs leading-relaxed text-slate-400">{paper.abstract}</p>
+        <p className="mb-3 line-clamp-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{paper.abstract}</p>
       )}
 
       <div className="flex items-center gap-3">
@@ -568,7 +568,7 @@ function PaperCard({ paper, onImport, importing }: {
           href={s2Url}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 text-xs text-slate-400 transition hover:text-violet-400"
+          className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 transition hover:text-violet-400"
         >
           <ExternalLink size={12} />
           Semantic Scholar
@@ -615,8 +615,8 @@ function DiscoverTab({ doc }: { doc: Document }) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
         <Loader2 size={22} className="mb-3 animate-spin text-violet-400" />
-        <p className="text-sm text-slate-400">Processing document…</p>
-        <p className="mt-1 text-xs text-slate-600">Discovery is available once processing completes.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Processing document…</p>
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-600">Discovery is available once processing completes.</p>
       </div>
     )
   }
@@ -624,10 +624,10 @@ function DiscoverTab({ doc }: { doc: Document }) {
   if (!enabled) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800">
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800">
           <BookOpen size={20} className="text-violet-400" />
         </div>
-        <p className="mb-1 text-sm font-medium text-slate-300">Find related papers</p>
+        <p className="mb-1 text-sm font-medium text-slate-600 dark:text-slate-300">Find related papers</p>
         <p className="mb-5 text-xs text-slate-500">
           Search Semantic Scholar for references, citing papers, and similar work.
         </p>
@@ -645,7 +645,7 @@ function DiscoverTab({ doc }: { doc: Document }) {
     return (
       <div className="space-y-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div key={i} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 p-4">
             <Skeleton className="mb-2 h-3 w-1/4" />
             <Skeleton className="mb-1.5 h-4 w-3/4" />
             <Skeleton className="h-3 w-1/3" />
@@ -665,7 +665,7 @@ function DiscoverTab({ doc }: { doc: Document }) {
         </p>
         <button
           onClick={() => setEnabled(false)}
-          className="mt-3 text-xs text-slate-400 underline hover:text-slate-200"
+          className="mt-3 text-xs text-slate-500 dark:text-slate-400 underline hover:text-slate-700 dark:hover:text-slate-200"
         >
           Reset
         </button>
@@ -710,7 +710,7 @@ function OpenButton({ doc }: { doc: Document }) {
     <button
       onClick={handleOpen}
       disabled={isFetching}
-      className="flex items-center gap-1 text-xs text-slate-400 transition hover:text-violet-400 disabled:opacity-50"
+      className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 transition hover:text-violet-400 disabled:opacity-50"
     >
       {isFetching ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
       Open
@@ -735,12 +735,12 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
     <div className="flex flex-col">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-white" title={doc.original_filename}>
+          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white" title={doc.original_filename}>
             {doc.original_filename}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <StatusBadge status={doc.status} />
-            <span className="rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-xs font-medium text-slate-400">
+            <span className="rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2 py-0.5 text-xs font-medium text-slate-500 dark:text-slate-400">
               {mimeLabel(doc.mime_type)}
             </span>
             <span className="text-xs text-slate-500">{formatBytes(doc.size_bytes)}</span>
@@ -762,7 +762,7 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
               <button
                 disabled={deleteDoc.isPending}
                 onClick={() => setConfirmDelete(false)}
-                className="text-xs text-slate-500 hover:text-slate-300 transition disabled:opacity-40"
+                className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 transition disabled:opacity-40"
               >
                 Cancel
               </button>
@@ -780,7 +780,7 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
         </div>
       </div>
 
-      <div className="mb-5 flex border-b border-slate-800">
+      <div className="mb-5 flex border-b border-slate-200 dark:border-slate-800">
         {(['chapters', 'cite', 'discover'] as const).map((tab) => (
           <button
             key={tab}
@@ -788,7 +788,7 @@ function DocumentDetail({ doc, onDelete }: { doc: Document; onDelete: () => void
             className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium capitalize transition ${
               activeTab === tab
                 ? 'border-violet-500 text-violet-400'
-                : 'border-transparent text-slate-500 hover:text-slate-300'
+                : 'border-transparent text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
             }`}
           >
             {tab === 'chapters' ? 'Chapters' : tab === 'cite' ? 'Cite' : 'Discover'}
@@ -812,7 +812,7 @@ function UrlImportPanel({
   importUrl,
   atQuota,
   upgrade,
-  darkInput,
+  inputCls,
 }: {
   isPro: boolean
   billing: import('@/api/billing').BillingStatus | undefined
@@ -822,7 +822,7 @@ function UrlImportPanel({
   importUrl: { isPending: boolean }
   atQuota: boolean
   upgrade: { isPending: boolean; mutate: () => void }
-  darkInput: string
+  inputCls: string
 }) {
   const urlTrialUsed = billing?.trial?.url_imports_used ?? 0
   const urlTrialLimit = billing?.trial?.url_imports_limit ?? 1
@@ -843,7 +843,7 @@ function UrlImportPanel({
           onKeyDown={(e) => e.key === 'Enter' && handleUrlImport()}
           placeholder="arXiv, DOI, or direct PDF link…"
           disabled={importUrl.isPending || atQuota}
-          className={darkInput}
+          className={inputCls}
         />
         <Button
           fullWidth
@@ -853,7 +853,7 @@ function UrlImportPanel({
         >
           Import paper
         </Button>
-        <p className="text-center text-xs text-slate-600">
+        <p className="text-center text-xs text-slate-400 dark:text-slate-600">
           arxiv.org · doi.org · direct .pdf links
         </p>
       </div>
@@ -866,8 +866,8 @@ function UrlImportPanel({
         <Sparkles size={16} className="text-violet-400" />
       </div>
       <div>
-        <p className="text-sm font-semibold text-white">Trial used</p>
-        <p className="mt-0.5 text-xs text-slate-400">
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">Trial used</p>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           You've used your free import. Upgrade to Pro for unlimited URL imports.
         </p>
       </div>
@@ -991,8 +991,8 @@ export default function Uploads() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">My Papers</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">My Papers</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           Upload or import papers, read AI summaries, generate citations, and discover related work.
         </p>
       </div>
@@ -1001,11 +1001,11 @@ export default function Uploads() {
         {/* Left panel */}
         <div className="w-full shrink-0 space-y-4 lg:w-80 xl:w-96">
           {/* Mode toggle */}
-          <div className="flex rounded-lg border border-slate-700 bg-slate-800/60 p-0.5">
+          <div className="flex rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60 p-0.5">
             <button
               onClick={() => setUrlMode(false)}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition ${
-                !urlMode ? 'bg-slate-700 text-white shadow' : 'text-slate-500 hover:text-slate-300'
+                !urlMode ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white shadow' : 'text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               <Upload size={12} />
@@ -1014,7 +1014,7 @@ export default function Uploads() {
             <button
               onClick={() => setUrlMode(true)}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition ${
-                urlMode ? 'bg-slate-700 text-white shadow' : 'text-slate-500 hover:text-slate-300'
+                urlMode ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white shadow' : 'text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
               <Link2 size={12} />
@@ -1023,7 +1023,7 @@ export default function Uploads() {
           </div>
 
           {urlMode ? (
-            <UrlImportPanel isPro={isPro} billing={billing} urlInput={urlInput} setUrlInput={setUrlInput} handleUrlImport={handleUrlImport} importUrl={importUrl} atQuota={atQuota} upgrade={upgrade} darkInput={darkInput} />
+            <UrlImportPanel isPro={isPro} billing={billing} urlInput={urlInput} setUrlInput={setUrlInput} handleUrlImport={handleUrlImport} importUrl={importUrl} atQuota={atQuota} upgrade={upgrade} inputCls={inputCls} />
           ) : (
             /* File drop zone */
             <div
@@ -1033,10 +1033,10 @@ export default function Uploads() {
               onClick={() => !atQuota && inputRef.current?.click()}
               className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-4 py-10 transition ${
                 atQuota
-                  ? 'cursor-not-allowed border-slate-800 bg-slate-900/50'
+                  ? 'cursor-not-allowed border-slate-300 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50'
                   : dragOver
                     ? 'cursor-copy border-violet-500 bg-violet-900/20'
-                    : 'cursor-pointer border-slate-700 bg-slate-900/60 hover:border-violet-600 hover:bg-violet-900/10'
+                    : 'cursor-pointer border-slate-300 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900/60 hover:border-violet-600 hover:bg-violet-900/10'
               }`}
             >
               <input
@@ -1048,27 +1048,27 @@ export default function Uploads() {
                 disabled={atQuota}
               />
               <div className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl border ${
-                atQuota ? 'border-slate-700 bg-slate-800' : dragOver ? 'border-violet-500 bg-violet-900/40' : 'border-slate-700 bg-slate-800'
+                atQuota ? 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800' : dragOver ? 'border-violet-500 bg-violet-900/40' : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800'
               }`}>
                 {uploadDoc.isPending
                   ? <Loader2 size={20} className="animate-spin text-violet-400" />
-                  : <Upload size={20} className={atQuota ? 'text-slate-600' : 'text-slate-400'} />
+                  : <Upload size={20} className={atQuota ? 'text-slate-400 dark:text-slate-600' : 'text-slate-500 dark:text-slate-400'} />
                 }
               </div>
-              <p className="text-sm font-medium text-slate-300">
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
                 {uploadDoc.isPending ? 'Uploading…' : atQuota ? `Quota reached (${uploadLimit})` : 'Drop file or click to browse'}
               </p>
-              <p className="mt-1 text-xs text-slate-600">PDF, DOCX, TXT — 25 MB max</p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-600">PDF, DOCX, TXT — 25 MB max</p>
             </div>
           )}
 
           {/* Quota bar */}
           <div>
-            <div className="mb-1 flex justify-between text-xs text-slate-600">
+            <div className="mb-1 flex justify-between text-xs text-slate-400 dark:text-slate-600">
               <span>{activeCount} of {uploadLimit} used</span>
               {!user?.is_premium && <span className="text-violet-500">Free plan</span>}
             </div>
-            <div className="h-1 w-full rounded-full bg-slate-800">
+            <div className="h-1 w-full rounded-full bg-slate-200 dark:bg-slate-800">
               <div
                 className={`h-1 rounded-full transition-all ${atQuota ? 'bg-red-500' : 'bg-violet-600'}`}
                 style={{ width: `${Math.min((activeCount / uploadLimit) * 100, 100)}%` }}
@@ -1084,7 +1084,7 @@ export default function Uploads() {
             <button
               onClick={handleRetry}
               disabled={uploadDoc.isPending}
-              className="flex items-center gap-1.5 text-xs text-slate-400 transition hover:text-violet-400 disabled:opacity-50"
+              className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 transition hover:text-violet-400 disabled:opacity-50"
             >
               {uploadDoc.isPending ? <Loader2 size={12} className="animate-spin" /> : <RotateCcw size={12} />}
               Retry {lastFile.name}
@@ -1099,7 +1099,7 @@ export default function Uploads() {
           {isLoading ? (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="rounded-xl border border-slate-800 bg-slate-900 p-3">
+                <div key={i} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-3">
                   <Skeleton className="h-4 w-3/4 mb-2" />
                   <Skeleton className="h-3 w-1/3" />
                 </div>
@@ -1118,13 +1118,13 @@ export default function Uploads() {
                   className={`w-full rounded-xl border p-3.5 text-left transition ${
                     selectedId === doc.id
                       ? 'border-violet-600/50 bg-violet-900/20 ring-1 ring-violet-700/30'
-                      : 'border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-800/60'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
                     <FileText size={14} className={`mt-0.5 shrink-0 ${selectedId === doc.id ? 'text-violet-400' : 'text-slate-500'}`} />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-200" title={doc.original_filename}>
+                      <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-200" title={doc.original_filename}>
                         {doc.original_filename}
                       </p>
                       <div className="mt-1.5 flex items-center gap-2">
@@ -1142,7 +1142,7 @@ export default function Uploads() {
         {/* Right panel */}
         <div className="min-w-0 flex-1">
           {selectedDoc ? (
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-6 shadow-xl">
               <DocumentDetail
                 key={selectedDoc.id}
                 doc={selectedDoc}
@@ -1150,12 +1150,12 @@ export default function Uploads() {
               />
             </div>
           ) : (
-            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 text-center px-8">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-700 bg-slate-800/60">
-                <FileText size={22} className="text-slate-600" />
+            <div className="flex min-h-[400px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-center px-8">
+              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/60">
+                <FileText size={22} className="text-slate-400 dark:text-slate-600" />
               </div>
-              <p className="text-sm font-semibold text-slate-400">No paper selected</p>
-              <p className="mt-1 text-xs text-slate-600 max-w-xs">Select a paper from the list to view its AI summaries, generate citations, and discover related work.</p>
+              <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">No paper selected</p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-600 max-w-xs">Select a paper from the list to view its AI summaries, generate citations, and discover related work.</p>
             </div>
           )}
         </div>

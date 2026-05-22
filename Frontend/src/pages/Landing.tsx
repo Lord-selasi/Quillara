@@ -77,10 +77,10 @@ const steps = [
 
 export default function Landing() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white overflow-x-hidden">
+    <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden">
 
       {/* ── Nav ── */}
-      <header className="sticky top-0 z-50 border-b border-slate-800/60 bg-slate-950/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
             Quillara
@@ -88,7 +88,7 @@ export default function Landing() {
           <nav className="flex items-center gap-2">
             <Link
               to="/login"
-              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-300 transition hover:text-white"
+              className="rounded-lg px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 transition hover:text-slate-900 dark:hover:text-white"
             >
               Log in
             </Link>
@@ -143,7 +143,7 @@ export default function Landing() {
 
           <motion.p
             custom={2} variants={fadeUp} initial="hidden" animate="show"
-            className="mt-6 text-lg leading-relaxed text-slate-400 sm:text-xl"
+            className="mt-6 text-lg leading-relaxed text-slate-500 dark:text-slate-400 sm:text-xl"
           >
             Upload any academic paper — or import directly from arXiv, DOI, or a URL. Get AI-powered section summaries,
             chat with your entire research library, surface knowledge gaps, and generate citations in seconds.
@@ -162,7 +162,7 @@ export default function Landing() {
             </Link>
             <a
               href="#how-it-works"
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-6 py-3 text-base font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-6 py-3 text-base font-medium text-slate-600 dark:text-slate-300 transition hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-white"
             >
               See how it works
             </a>
@@ -176,14 +176,14 @@ export default function Landing() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5 }}
-        className="border-y border-slate-800 bg-slate-900/50 py-10"
+        className="border-y border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 py-10"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="text-center">
                 <dt className="text-xs font-medium uppercase tracking-widest text-slate-500">{s.label}</dt>
-                <dd className="mt-1 font-display text-2xl font-bold text-white">{s.value}</dd>
+                <dd className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white">{s.value}</dd>
               </div>
             ))}
           </dl>
@@ -199,7 +199,7 @@ export default function Landing() {
             className="mb-14 text-center"
           >
             <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">How it works</p>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">From paper to insight in four steps</h2>
+            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">From paper to insight in four steps</h2>
           </motion.div>
 
           <div className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
@@ -218,8 +218,8 @@ export default function Landing() {
                 <div className={`mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border ${item.bg}`}>
                   <span className={`font-display text-lg font-bold ${item.color}`}>{item.step}</span>
                 </div>
-                <h3 className="mb-2 font-display text-base font-semibold text-white">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-400">{item.desc}</p>
+                <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">{item.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -235,10 +235,10 @@ export default function Landing() {
             className="mb-14 text-center"
           >
             <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Research Chat</p>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
+            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
               Your library. Your AI. Three ways to go deeper.
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-slate-400">
+            <p className="mx-auto mt-4 max-w-2xl text-slate-500 dark:text-slate-400">
               Most tools summarise. Quillara lets you have a conversation with your research — and think alongside it.
             </p>
           </motion.div>
@@ -251,11 +251,11 @@ export default function Landing() {
                 whileInView="show" viewport={{ once: true }}
                 className={`group rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1 ${m.bg}`}
               >
-                <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900/60 ${m.accent}`}>
+                <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100/60 dark:bg-slate-900/60 ${m.accent}`}>
                   <m.icon size={22} />
                 </div>
-                <h3 className="mb-3 font-display text-lg font-semibold text-white">{m.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-400">{m.desc}</p>
+                <h3 className="mb-3 font-display text-lg font-semibold text-slate-900 dark:text-white">{m.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">{m.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -271,29 +271,28 @@ export default function Landing() {
             className="mb-14 text-center"
           >
             <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Everything you need</p>
-            <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">Built for serious researchers</h2>
+            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">Built for serious researchers</h2>
           </motion.div>
 
-          {/* Bento grid: top row has a wide card + narrow card; bottom row is 3 equal */}
           <div className="grid gap-4 lg:grid-cols-3">
 
             {/* Wide card — Smart Import */}
             <motion.div
               custom={0} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl lg:col-span-2"
+              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl lg:col-span-2"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
                 <Globe size={22} />
               </div>
-              <h3 className="mb-2 font-display text-lg font-semibold text-white">Import from anywhere</h3>
-              <p className="max-w-md text-sm leading-relaxed text-slate-400">
+              <h3 className="mb-2 font-display text-lg font-semibold text-slate-900 dark:text-white">Import from anywhere</h3>
+              <p className="max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 No PDF? No problem. Paste an arXiv abstract URL, a DOI, or any direct paper link —
                 Quillara fetches the PDF, processes it, and adds it to your library automatically.
                 Spend time reading, not downloading.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {['arXiv', 'DOI', 'Direct PDF URL', 'DOCX', 'TXT'].map((tag) => (
-                  <span key={tag} className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-medium text-slate-300">
+                  <span key={tag} className="rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
                     {tag}
                   </span>
                 ))}
@@ -303,13 +302,13 @@ export default function Landing() {
             {/* Narrow card — Section Summaries */}
             <motion.div
               custom={1} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-violet-400">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-violet-400">
                 <Sparkles size={22} />
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-white">Per-section AI summaries</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Per-section AI summaries</h3>
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 Every section summarised individually — introduction, methods, results, discussion.
                 Grasp the contribution of any paper without reading cover to cover.
               </p>
@@ -318,13 +317,13 @@ export default function Landing() {
             {/* Row 2: 3 equal cards */}
             <motion.div
               custom={2} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
                 <Quote size={22} />
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-white">Instant citations</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Instant citations</h3>
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 One click. Six styles. APA 7th, MLA 9th, Chicago 17th, Harvard, IEEE, or Vancouver —
                 metadata extracted automatically, ready to paste.
               </p>
@@ -332,13 +331,13 @@ export default function Landing() {
 
             <motion.div
               custom={3} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-violet-400">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-violet-400">
                 <BookOpen size={22} />
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-white">Chapter navigation</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Chapter navigation</h3>
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 Step through sections one by one with prev / next controls. Each section labelled with
                 its original heading so you never lose your place.
               </p>
@@ -346,13 +345,13 @@ export default function Landing() {
 
             <motion.div
               custom={4} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800 text-cyan-400">
+              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
                 <Upload size={22} />
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-white">Tiered paper library</h3>
-              <p className="text-sm leading-relaxed text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Tiered paper library</h3>
+              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                 Build a personal research library. Free tier holds 5 papers; premium expands to 50.
                 Deduplication prevents re-processing the same paper twice.
               </p>
@@ -392,28 +391,28 @@ export default function Landing() {
       </motion.section>
 
       {/* ── Footer ── */}
-      <footer className="border-t border-slate-800 bg-slate-950">
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-10 md:grid-cols-4">
             <div className="col-span-2 md:col-span-1">
-              <span className="font-display text-lg font-bold text-white">Quillara</span>
+              <span className="font-display text-lg font-bold text-slate-900 dark:text-white">Quillara</span>
               <p className="mt-3 text-sm leading-relaxed text-slate-500">
                 AI Research Intelligence. Upload, understand, chat, and cite — all in one place.
               </p>
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Product</p>
-              <ul className="space-y-3 text-sm text-slate-400">
-                <li><Link to="/register" className="transition hover:text-white">Get started free</Link></li>
-                <li><Link to="/login" className="transition hover:text-white">Log in</Link></li>
-                <li><a href="#features" className="transition hover:text-white">Features</a></li>
-                <li><a href="#how-it-works" className="transition hover:text-white">How it works</a></li>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-600">Product</p>
+              <ul className="space-y-3 text-sm text-slate-500 dark:text-slate-400">
+                <li><Link to="/register" className="transition hover:text-slate-900 dark:hover:text-white">Get started free</Link></li>
+                <li><Link to="/login" className="transition hover:text-slate-900 dark:hover:text-white">Log in</Link></li>
+                <li><a href="#features" className="transition hover:text-slate-900 dark:hover:text-white">Features</a></li>
+                <li><a href="#how-it-works" className="transition hover:text-slate-900 dark:hover:text-white">How it works</a></li>
               </ul>
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Citation styles</p>
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-600">Citation styles</p>
               <ul className="space-y-3 text-sm text-slate-500">
                 {['APA 7th', 'MLA 9th', 'Chicago 17th', 'Harvard', 'IEEE', 'Vancouver'].map((s) => (
                   <li key={s}>{s}</li>
@@ -422,18 +421,18 @@ export default function Landing() {
             </div>
 
             <div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-600">Support</p>
-              <ul className="space-y-3 text-sm text-slate-400">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-600">Support</p>
+              <ul className="space-y-3 text-sm text-slate-500 dark:text-slate-400">
                 <li>
-                  <a href="mailto:support@quillara.app" className="transition hover:text-white">Contact us</a>
+                  <a href="mailto:support@quillara.app" className="transition hover:text-slate-900 dark:hover:text-white">Contact us</a>
                 </li>
-                <li><a href="#" className="transition hover:text-white">Privacy policy</a></li>
-                <li><a href="#" className="transition hover:text-white">Terms of service</a></li>
+                <li><a href="#" className="transition hover:text-slate-900 dark:hover:text-white">Privacy policy</a></li>
+                <li><a href="#" className="transition hover:text-slate-900 dark:hover:text-white">Terms of service</a></li>
               </ul>
             </div>
           </div>
 
-          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-8 text-xs text-slate-600 sm:flex-row">
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-200 dark:border-slate-800 pt-8 text-xs text-slate-400 dark:text-slate-600 sm:flex-row">
             <p>© {new Date().getFullYear()} Quillara. All rights reserved.</p>
             <p>Built for researchers, by researchers.</p>
           </div>

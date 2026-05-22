@@ -26,9 +26,9 @@ interface StatCardProps {
 
 function StatCard({ label, value, sub, highlight }: StatCardProps) {
   return (
-    <div className={`rounded-xl border p-5 ${highlight ? 'border-red-800/60 bg-red-900/20' : 'border-slate-700 bg-slate-900'}`}>
+    <div className={`rounded-xl border p-5 ${highlight ? 'border-red-800/60 bg-red-900/20' : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900'}`}>
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`mt-1 text-3xl font-bold ${highlight ? 'text-red-400' : 'text-slate-100'}`}>
+      <p className={`mt-1 text-3xl font-bold ${highlight ? 'text-red-400' : 'text-slate-800 dark:text-slate-100'}`}>
         {value}
       </p>
       {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
@@ -71,7 +71,7 @@ export default function Admin() {
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-100">Monitor</h1>
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100">Monitor</h1>
           <p className="mt-0.5 text-sm text-slate-500">
             Last updated: {lastUpdated} · auto-refresh every 30s
           </p>
@@ -79,7 +79,7 @@ export default function Admin() {
         <button
           onClick={() => refetch()}
           disabled={isFetching}
-          className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-300 hover:bg-slate-700 disabled:opacity-50 transition"
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 transition"
         >
           {isFetching ? 'Refreshing…' : 'Refresh'}
         </button>
@@ -120,21 +120,21 @@ export default function Admin() {
           </div>
 
           {/* Status codes */}
-          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
-            <h2 className="mb-3 font-semibold text-slate-100">Status Codes</h2>
+          <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-800 dark:text-slate-100">Status Codes</h2>
             <StatusCodeBreakdown codes={data.status_codes} />
           </div>
 
           {/* Endpoint table */}
-          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
-            <h2 className="mb-3 font-semibold text-slate-100">Endpoints</h2>
+          <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-800 dark:text-slate-100">Endpoints</h2>
             {data.endpoints.length === 0 ? (
               <p className="text-sm text-slate-500">No requests recorded yet</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wide text-slate-500">
                       <th className="pb-2 pr-4 font-medium">Endpoint</th>
                       <th className="pb-2 pr-4 font-medium text-right">Requests</th>
                       <th className="pb-2 pr-4 font-medium text-right">Errors</th>
@@ -143,17 +143,17 @@ export default function Admin() {
                   </thead>
                   <tbody>
                     {data.endpoints.map((ep) => (
-                      <tr key={ep.endpoint} className="border-b border-slate-800 last:border-0">
-                        <td className="py-2 pr-4 font-mono text-slate-400">{ep.endpoint}</td>
-                        <td className="py-2 pr-4 text-right text-slate-200">{ep.request_count}</td>
+                      <tr key={ep.endpoint} className="border-b border-slate-200 dark:border-slate-800 last:border-0">
+                        <td className="py-2 pr-4 font-mono text-slate-500 dark:text-slate-400">{ep.endpoint}</td>
+                        <td className="py-2 pr-4 text-right text-slate-700 dark:text-slate-200">{ep.request_count}</td>
                         <td className="py-2 pr-4 text-right">
                           {ep.error_count > 0 ? (
                             <span className="font-medium text-red-400">{ep.error_count}</span>
                           ) : (
-                            <span className="text-slate-600">0</span>
+                            <span className="text-slate-400 dark:text-slate-600">0</span>
                           )}
                         </td>
-                        <td className="py-2 text-right text-slate-400">
+                        <td className="py-2 text-right text-slate-500 dark:text-slate-400">
                           {ep.avg_response_time_ms}ms
                         </td>
                       </tr>
@@ -165,8 +165,8 @@ export default function Admin() {
           </div>
 
           {/* Recent errors */}
-          <div className="rounded-xl border border-slate-700 bg-slate-900 p-5">
-            <h2 className="mb-3 font-semibold text-slate-100">
+          <div className="rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-5">
+            <h2 className="mb-3 font-semibold text-slate-800 dark:text-slate-100">
               Recent Errors{' '}
               <span className="ml-1 text-sm font-normal text-slate-500">(last 50)</span>
             </h2>
@@ -176,7 +176,7 @@ export default function Admin() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead>
-                    <tr className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
+                    <tr className="border-b border-slate-200 dark:border-slate-800 text-xs uppercase tracking-wide text-slate-500">
                       <th className="pb-2 pr-4 font-medium">Time</th>
                       <th className="pb-2 pr-4 font-medium">Method</th>
                       <th className="pb-2 pr-4 font-medium">Path</th>
@@ -185,12 +185,12 @@ export default function Admin() {
                   </thead>
                   <tbody>
                     {[...data.recent_errors].reverse().map((err, i) => (
-                      <tr key={i} className="border-b border-slate-800 last:border-0">
+                      <tr key={i} className="border-b border-slate-200 dark:border-slate-800 last:border-0">
                         <td className="py-2 pr-4 font-mono text-xs text-slate-500">
                           {new Date(err.timestamp).toLocaleTimeString()}
                         </td>
-                        <td className="py-2 pr-4 font-mono text-slate-400">{err.method}</td>
-                        <td className="py-2 pr-4 font-mono text-slate-400">{err.path}</td>
+                        <td className="py-2 pr-4 font-mono text-slate-500 dark:text-slate-400">{err.method}</td>
+                        <td className="py-2 pr-4 font-mono text-slate-500 dark:text-slate-400">{err.path}</td>
                         <td className="py-2">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusBadge(err.status_code)}`}>
                             {err.status_code}

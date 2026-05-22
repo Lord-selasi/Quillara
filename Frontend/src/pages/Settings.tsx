@@ -43,10 +43,10 @@ export default function Settings() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="mb-8 text-2xl font-bold text-white">Settings</h1>
+      <h1 className="mb-8 text-2xl font-bold text-slate-900 dark:text-white">Settings</h1>
 
-      <div className="mb-6 rounded-xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="mb-4 font-semibold text-white">Account</h2>
+      <div className="mb-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-6">
+        <h2 className="mb-4 font-semibold text-slate-900 dark:text-white">Account</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           {[
             { label: 'Email', value: user?.email },
@@ -62,15 +62,15 @@ export default function Settings() {
               {userLoading ? (
                 <Skeleton className="mt-1 h-4 w-32" />
               ) : (
-                <p className="mt-1 text-sm text-slate-200">{value}</p>
+                <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{value}</p>
               )}
             </div>
           ))}
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="mb-4 font-semibold text-white">Change password</h2>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-6">
+        <h2 className="mb-4 font-semibold text-slate-900 dark:text-white">Change password</h2>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           {changePassword.isError && (
             <Alert message={extractErrorMessage(changePassword.error)} />

@@ -16,8 +16,8 @@ export default function UpgradeGate({ title, description }: UpgradeGateProps) {
         <Sparkles size={16} className="text-violet-400" />
       </div>
       <div>
-        <p className="text-sm font-semibold text-white">{title}</p>
-        <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+        <p className="text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</p>
       </div>
       <Button
         loading={upgrade.isPending}

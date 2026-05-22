@@ -47,7 +47,7 @@ function PlanCard({
       className={`relative flex flex-col rounded-2xl border p-6 ${
         highlight
           ? 'border-violet-600 bg-violet-950/20 shadow-lg shadow-violet-950/30'
-          : 'border-slate-800 bg-slate-900'
+          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900'
       }`}
     >
       {badge && (
@@ -57,14 +57,14 @@ function PlanCard({
       )}
       <div className="mb-5">
         <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">{title}</p>
-        <p className="mt-2 text-3xl font-bold text-white">
+        <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
           {price}
-          {period && <span className="text-base font-normal text-slate-400"> {period}</span>}
+          {period && <span className="text-base font-normal text-slate-500 dark:text-slate-400"> {period}</span>}
         </p>
       </div>
       <ul className="mb-6 flex-1 space-y-2.5">
         {features.map(({ icon: Icon, text }) => (
-          <li key={text} className="flex items-center gap-2.5 text-sm text-slate-300">
+          <li key={text} className="flex items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300">
             <Icon size={14} className="shrink-0 text-violet-400" />
             {text}
           </li>
@@ -105,8 +105,8 @@ export default function Billing() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: 'easeOut' }}
       >
-        <h1 className="text-2xl font-bold text-white">Billing</h1>
-        <p className="mt-1 text-sm text-slate-400">Manage your plan and subscription.</p>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Billing</h1>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage your plan and subscription.</p>
       </motion.div>
 
       {/* Current plan status */}
@@ -117,12 +117,12 @@ export default function Billing() {
         className={`flex items-center justify-between rounded-xl border px-5 py-4 ${
           isPro
             ? 'border-violet-700/50 bg-violet-950/20'
-            : 'border-slate-800 bg-slate-900'
+            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900'
         }`}
       >
         <div className="flex items-center gap-3">
           <div className={`flex h-9 w-9 items-center justify-center rounded-xl border ${
-            isPro ? 'border-violet-700/40 bg-violet-900/40' : 'border-slate-700 bg-slate-800'
+            isPro ? 'border-violet-700/40 bg-violet-900/40' : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800'
           }`}>
             <Sparkles size={15} className={isPro ? 'text-violet-400' : 'text-slate-500'} />
           </div>
@@ -134,7 +134,7 @@ export default function Billing() {
               </>
             ) : (
               <>
-                <p className="text-sm font-semibold text-white">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   {isPro ? 'Pro plan' : 'Free plan'}
                   {billing?.status === 'trialing' && (
                     <span className="ml-2 rounded-full bg-cyan-900/40 px-2 py-0.5 text-[10px] font-medium text-cyan-400 border border-cyan-700/40">
@@ -180,7 +180,7 @@ export default function Billing() {
             features={FREE_FEATURES}
             highlight={false}
             action={
-              <div className="rounded-lg border border-slate-700 bg-slate-800/50 px-4 py-2 text-center text-xs text-slate-500">
+              <div className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/50 px-4 py-2 text-center text-xs text-slate-500">
                 Current plan
               </div>
             }
@@ -210,12 +210,12 @@ export default function Billing() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, ease: 'easeOut', delay: 0.1 }}
-          className="rounded-xl border border-slate-800 bg-slate-900 p-6"
+          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-6"
         >
-          <p className="mb-4 text-sm font-semibold text-white">Your Pro features</p>
+          <p className="mb-4 text-sm font-semibold text-slate-900 dark:text-white">Your Pro features</p>
           <ul className="grid grid-cols-2 gap-2.5">
             {PRO_FEATURES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-2 text-sm text-slate-300">
+              <li key={text} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                 <Icon size={13} className="shrink-0 text-violet-400" />
                 {text}
               </li>

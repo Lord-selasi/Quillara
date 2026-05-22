@@ -18,6 +18,7 @@ import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { identifyUser, resetUser, capturePageview } from '@/lib/monitoring'
+import { ThemeProvider, useTheme } from '@/context/ThemeContext'
 
 function AdminRoute() {
   const { data: user, isLoading } = useCurrentUser()
@@ -78,10 +79,10 @@ function AnimatedRoutes() {
 
         {/* 404 */}
         <Route path="*" element={
-          <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+          <div className="min-h-screen bg-white dark:bg-slate-950 flex items-center justify-center">
             <div className="text-center">
-              <h1 className="text-6xl font-bold text-slate-100 mb-4">404</h1>
-              <p className="text-slate-400 mb-6">Page not found</p>
+              <h1 className="text-6xl font-bold text-slate-800 dark:text-slate-100 mb-4">404</h1>
+              <p className="text-slate-500 dark:text-slate-400 mb-6">Page not found</p>
               <a href="/" className="text-indigo-400 hover:text-indigo-300 underline text-sm">Go home</a>
             </div>
           </div>
@@ -91,23 +92,36 @@ function AnimatedRoutes() {
   )
 }
 
+function AppInner() {
+  const { theme } = useTheme()
+  const toastStyle = theme === 'dark'
+    ? { background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0' }
+    : { background: '#ffffff', border: '1px solid #e2e8f0', color: '#0f172a' }
+
+  return (
+    <>
+      <Toaster
+        theme={theme}
+        position="bottom-right"
+        richColors
+        toastOptions={{ style: toastStyle }}
+      />
+      <ErrorBoundary>
+        <MonitoringSync />
+        <AnimatedRoutes />
+      </ErrorBoundary>
+    </>
+  )
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Toaster
-          theme="dark"
-          position="bottom-right"
-          richColors
-          toastOptions={{
-            style: { background: '#1e293b', border: '1px solid #334155', color: '#e2e8f0' },
-          }}
-        />
-        <ErrorBoundary>
-          <MonitoringSync />
-          <AnimatedRoutes />
-        </ErrorBoundary>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <AppInner />
+        </BrowserRouter>
+      </ThemeProvider>
     </QueryClientProvider>
   )
 }
