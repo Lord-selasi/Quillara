@@ -150,7 +150,7 @@ def create_checkout_session(
         cancel_url=f"{settings.FRONTEND_URL}/billing",
         allow_promotion_codes=True,
         subscription_data={
-            "trial_period_days": 14,
+            "trial_period_days": 7,
             "metadata": {"user_id": str(current_user.id)},
         },
     )

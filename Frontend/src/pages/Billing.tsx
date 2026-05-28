@@ -191,7 +191,7 @@ export default function Billing() {
             period="/ month"
             features={PRO_FEATURES}
             highlight
-            badge="14-day free trial"
+            badge="7-day free trial"
             action={
               <Button
                 fullWidth
