@@ -1,0 +1,85 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_hash:
+        description: "Commit hash to roll back to (e.g. 9a9ac84)"
+        required: true
+        type: string
+
+jobs:
+  rollback-backend:
+    name: Rollback backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: SSH rollback on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/StudyAid
+            git fetch origin
+            git checkout ${{ inputs.commit_hash }}
+            docker build -t quillara-api:latest ./Server
+            docker build -t quillara-worker:latest ./Server
+            docker restart quillara-api-1 quillara-worker-1
+            echo "Backend rolled back to ${{ inputs.commit_hash }}"
+
+  rollback-frontend:
+    name: Rollback frontend
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit_hash }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: npm install
+        working-directory: Frontend
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: https://api.quillara.org
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+          VITE_POSTHOG_KEY: ${{ secrets.VITE_POSTHOG_KEY }}
+          VITE_POSTHOG_HOST: https://us.i.posthog.com
+        working-directory: Frontend
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+
+      - name: Upload to S3
+        run: |
+          aws s3 sync Frontend/dist/ s3://quillara-frontend/ \
+            --delete \
+            --cache-control "public, max-age=31536000, immutable" \
+            --exclude "index.html"
+
+          aws s3 cp Frontend/dist/index.html s3://quillara-frontend/index.html \
+            --cache-control "no-cache, no-store, must-revalidate" \
+            --content-type "text/html"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DIST_ID }} \
+            --paths "/*"
+
+      - name: Done
+        run: echo "Frontend rolled back to ${{ inputs.commit_hash }}"
