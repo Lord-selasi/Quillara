@@ -15,7 +15,6 @@ from typing import Optional
 
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -23,6 +22,7 @@ from app.core.security import get_current_user
 from app.db.session import get_db
 from app.models.billing import Subscription
 from app.models.user import User
+from app.schemas.billing import BillingStatusResponse, CheckoutResponse, PortalResponse, TrialUsage
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -30,34 +30,6 @@ router = APIRouter()
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
 _ACTIVE_STATUSES = {"active", "trialing"}
-
-
-# ---------------------------------------------------------------------------
-# Schemas
-# ---------------------------------------------------------------------------
-
-class CheckoutResponse(BaseModel):
-    checkout_url: str
-
-
-class PortalResponse(BaseModel):
-    portal_url: str
-
-
-class TrialUsage(BaseModel):
-    url_imports_used: int
-    url_imports_limit: int
-    gap_sessions_used: int
-    gap_sessions_limit: int
-    mentor_sessions_used: int
-    mentor_sessions_limit: int
-
-
-class BillingStatusResponse(BaseModel):
-    plan: str
-    status: Optional[str]
-    current_period_end: Optional[datetime]
-    trial: TrialUsage
 
 
 # ---------------------------------------------------------------------------
