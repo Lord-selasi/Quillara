@@ -685,17 +685,71 @@ function DiscoverTab({ doc }: { doc: Document }) {
     )
   }
 
+  const [filter, setFilter] = useState<RelatedPaper['relation'] | 'all'>('all')
+  const [sortBy, setSortBy] = useState<'citations' | 'year'>('citations')
+
+  const filtered = papers
+    .filter(p => filter === 'all' || p.relation === filter)
+    .sort((a, b) =>
+      sortBy === 'citations'
+        ? (b.citation_count ?? 0) - (a.citation_count ?? 0)
+        : (b.year ?? 0) - (a.year ?? 0),
+    )
+
+  const counts = {
+    all: papers.length,
+    reference: papers.filter(p => p.relation === 'reference').length,
+    citation: papers.filter(p => p.relation === 'citation').length,
+    recommendation: papers.filter(p => p.relation === 'recommendation').length,
+  }
+
+  const filterTabs: { key: RelatedPaper['relation'] | 'all'; label: string }[] = [
+    { key: 'all', label: `All (${counts.all})` },
+    { key: 'reference', label: `References (${counts.reference})` },
+    { key: 'citation', label: `Cited by (${counts.citation})` },
+    { key: 'recommendation', label: `Similar (${counts.recommendation})` },
+  ]
+
   return (
     <div className="space-y-3">
-      <p className="text-xs text-slate-500">{papers.length} related papers found</p>
-      {papers.map((paper) => (
-        <PaperCard
-          key={paper.paper_id}
-          paper={paper}
-          onImport={() => handleImport(paper)}
-          importing={importingId === paper.paper_id}
-        />
-      ))}
+      {/* Filter tabs */}
+      <div className="flex flex-wrap gap-1.5">
+        {filterTabs.map(tab => (
+          <button
+            key={tab.key}
+            onClick={() => setFilter(tab.key)}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+              filter === tab.key
+                ? 'border-violet-600 bg-violet-950/60 text-violet-300'
+                : 'border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+        <div className="ml-auto flex items-center gap-1">
+          <span className="text-xs text-slate-500">Sort:</span>
+          <button
+            onClick={() => setSortBy(s => s === 'citations' ? 'year' : 'citations')}
+            className="rounded-full border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200 transition"
+          >
+            {sortBy === 'citations' ? 'Citations' : 'Year'}
+          </button>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <p className="py-8 text-center text-sm text-slate-500">No papers match this filter.</p>
+      ) : (
+        filtered.map(paper => (
+          <PaperCard
+            key={paper.paper_id}
+            paper={paper}
+            onImport={() => handleImport(paper)}
+            importing={importingId === paper.paper_id}
+          />
+        ))
+      )}
     </div>
   )
 }

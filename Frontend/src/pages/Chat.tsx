@@ -279,9 +279,12 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
 
           {/* Document selector */}
           <div>
-            <label className="mb-2 block text-xs font-medium text-slate-500 dark:text-slate-400">
-              Papers to include ({selected.size} selected)
-            </label>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Papers to include ({selected.size} selected)
+              </label>
+              <span className="text-[10px] text-slate-400 dark:text-slate-600">Select multiple to compare</span>
+            </div>
             {ready.length === 0 ? (
               <p className="text-sm text-slate-500">No ready papers. Upload some first.</p>
             ) : (
