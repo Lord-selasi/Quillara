@@ -91,7 +91,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["set -e","export HOME=/root","git config --global --add safe.directory /home/ubuntu/StudyAid","cd /home/ubuntu/StudyAid","git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/Lord-selasi/StudyAid.git","git pull origin main","git remote set-url origin https://github.com/Lord-selasi/StudyAid.git","docker compose -p quillara -f docker-compose.aws.yml build","docker compose -p quillara -f docker-compose.aws.yml up -d --remove-orphans"]' \
+            --parameters 'commands=["set -e","export HOME=/root","git config --global --add safe.directory /home/ubuntu/StudyAid","cd /home/ubuntu/StudyAid","git remote set-url origin https://x-access-token:${{ secrets.GH_PAT }}@github.com/Lord-selasi/StudyAid.git","git pull origin main","git remote set-url origin https://github.com/Lord-selasi/StudyAid.git","docker rm -f quillara-api-1 quillara-worker-1 quillara-redis-1 2>/dev/null || true","docker compose -p quillara -f docker-compose.aws.yml build","docker compose -p quillara -f docker-compose.aws.yml up -d --remove-orphans"]' \
             --query "Command.CommandId" --output text)
           aws ssm wait command-executed \
             --command-id "$COMMAND_ID" \
