@@ -1,14 +1,14 @@
 import { useRef, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { LayoutDashboard, FileText, MessageSquare, CreditCard, Settings } from 'lucide-react'
+import { LayoutDashboard, FileText, MessageSquare, Network, Settings } from 'lucide-react'
 
 const items = [
-  { path: '/dashboard', icon: LayoutDashboard, label: 'Home' },
-  { path: '/uploads',   icon: FileText,        label: 'Papers' },
-  { path: '/chat',      icon: MessageSquare,   label: 'Chat' },
-  { path: '/billing',   icon: CreditCard,      label: 'Billing' },
-  { path: '/settings',  icon: Settings,        label: 'Settings' },
+  { path: '/dashboard',      icon: LayoutDashboard, label: 'Home' },
+  { path: '/uploads',        icon: FileText,        label: 'Papers' },
+  { path: '/chat',           icon: MessageSquare,   label: 'Chat' },
+  { path: '/citation-graph', icon: Network,         label: 'Network' },
+  { path: '/settings',       icon: Settings,        label: 'Settings' },
 ]
 
 export default function MobileNav() {

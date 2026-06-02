@@ -14,6 +14,7 @@ import Chat from '@/pages/Chat'
 import Settings from '@/pages/Settings'
 import Billing from '@/pages/Billing'
 import Admin from '@/pages/Admin'
+import CitationGraph from '@/pages/CitationGraph'
 import ForgotPassword from '@/pages/ForgotPassword'
 import ResetPassword from '@/pages/ResetPassword'
 import VerifyEmail from '@/pages/VerifyEmail'
@@ -76,6 +77,7 @@ function AnimatedRoutes() {
           <Route path="/chat" element={<Chat />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/billing" element={<Billing />} />
+          <Route path="/citation-graph" element={<CitationGraph />} />
           <Route element={<AdminRoute />}>
             <Route path="/admin" element={<Admin />} />
           </Route>

@@ -28,6 +28,7 @@ export default function Navbar() {
               <NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink>
               <NavLink to="/uploads" className={navLinkClass}>My Papers</NavLink>
               <NavLink to="/chat" className={navLinkClass}>Research Chat</NavLink>
+              <NavLink to="/citation-graph" className={navLinkClass}>Citation Map</NavLink>
             </div>
           </div>
 
@@ -101,6 +102,13 @@ export default function Navbar() {
             onClick={() => setMobileOpen(false)}
           >
             Research Chat
+          </NavLink>
+          <NavLink
+            to="/citation-graph"
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            onClick={() => setMobileOpen(false)}
+          >
+            Citation Map
           </NavLink>
           <NavLink
             to="/billing"
