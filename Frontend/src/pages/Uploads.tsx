@@ -598,6 +598,8 @@ function DiscoverTab({ doc }: { doc: Document }) {
   const { data: papers, isFetching, isError, error } = useRelatedPapers(doc.id, enabled)
   const importUrl = useImportFromUrl()
   const [importingId, setImportingId] = useState<string | null>(null)
+  const [filter, setFilter] = useState<RelatedPaper['relation'] | 'all'>('all')
+  const [sortBy, setSortBy] = useState<'citations' | 'year'>('citations')
 
   function handleImport(paper: RelatedPaper) {
     if (!paper.open_access_url) return
@@ -684,9 +686,6 @@ function DiscoverTab({ doc }: { doc: Document }) {
       </div>
     )
   }
-
-  const [filter, setFilter] = useState<RelatedPaper['relation'] | 'all'>('all')
-  const [sortBy, setSortBy] = useState<'citations' | 'year'>('citations')
 
   const filtered = papers
     .filter(p => filter === 'all' || p.relation === filter)
