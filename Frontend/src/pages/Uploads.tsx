@@ -312,6 +312,10 @@ function ChaptersTab({ doc }: { doc: Document }) {
       ) : (
         <p className="text-sm italic text-slate-500">Summary not available for this section.</p>
       )}
+
+      <p className="mt-5 text-[11px] text-slate-500 dark:text-slate-600">
+        AI-generated summary — may contain inaccuracies. Verify against the original paper before use.
+      </p>
     </div>
   )
 }

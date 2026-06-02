@@ -671,6 +671,11 @@ export default function Chat() {
               </div>
             )}
 
+            {/* AI disclaimer */}
+            <div className="border-b border-slate-200 dark:border-slate-800 bg-amber-50/60 dark:bg-amber-950/20 px-4 py-2 text-[11px] text-amber-700 dark:text-amber-500/80">
+              AI responses may contain errors or hallucinations. Always verify claims against the original source material before academic use.
+            </div>
+
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-6 py-5">
               {/* Load earlier button */}
