@@ -10,6 +10,10 @@ export interface GraphNode extends Record<string, unknown> {
   year: string | number | null
   docId?: number
   citationCount?: number
+  abstract?: string | null
+  semanticScholarId?: string
+  doi?: string | null
+  openAccessUrl?: string | null
 }
 
 export interface GraphEdge extends Record<string, unknown> {
@@ -55,7 +59,6 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
     return { nodes: [], edges: [], isLoading }
   }
 
-  // Map DOI → uploaded doc id for cross-reference detection
   const doiToDocId = new Map<string, number>()
   citationQueries.forEach((q, i) => {
     const meta = q.data as CitationMetadata | undefined
@@ -71,6 +74,7 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
       authors: meta?.authors || '',
       year: meta?.year || null,
       docId: doc.id,
+      doi: meta?.doi || null,
     }
   })
 
@@ -89,7 +93,6 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
         : undefined
 
       if (matchedDocId && matchedDocId !== srcDocId) {
-        // Direct link between two uploaded papers
         const tgtId = `doc-${matchedDocId}`
         const [from, to] =
           paper.relation === 'reference' ? [srcId, tgtId] : [tgtId, srcId]
@@ -99,7 +102,6 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
           edges.push({ id: edgeKey, source: from, target: to, relation: paper.relation })
         }
       } else {
-        // External paper node
         const extId = `ext-${paper.paper_id}`
         const existing = externalMap.get(extId)
         if (existing) {
@@ -109,9 +111,13 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
             id: extId,
             type: 'external',
             label: paper.title,
-            authors: paper.authors.slice(0, 2).join(', '),
+            authors: paper.authors.slice(0, 3).join(', '),
             year: paper.year,
             citationCount: paper.citation_count,
+            abstract: paper.abstract,
+            semanticScholarId: paper.paper_id,
+            doi: paper.doi,
+            openAccessUrl: paper.open_access_url,
             refCount: 1,
           })
         }
@@ -127,17 +133,15 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
     })
   })
 
-  // Prioritise external nodes referenced by multiple uploaded docs, then by citation count
   const externalNodes = Array.from(externalMap.values())
     .sort((a, b) => b.refCount - a.refCount || (b.citationCount ?? 0) - (a.citationCount ?? 0))
     .slice(0, MAX_EXTERNAL)
 
   const keptExtIds = new Set(externalNodes.map(n => n.id))
-  const filteredEdges = edges.filter(
-    e =>
-      !e.source.startsWith('ext-') && !e.target.startsWith('ext-')
-        ? true
-        : keptExtIds.has(e.source) || keptExtIds.has(e.target),
+  const filteredEdges = edges.filter(e =>
+    !e.source.startsWith('ext-') && !e.target.startsWith('ext-')
+      ? true
+      : keptExtIds.has(e.source) || keptExtIds.has(e.target),
   )
 
   return {
@@ -147,54 +151,96 @@ export function useCitationGraph(documents: Document[]): CitationGraphData {
   }
 }
 
-// Compute 2-D positions: uploaded docs in a centre ring, external in an outer ring
+// ---------------------------------------------------------------------------
+// Force-directed layout (Fruchterman-Reingold)
+// ---------------------------------------------------------------------------
+
 export function computeLayout(
   nodes: GraphNode[],
   edges: GraphEdge[],
 ): Record<string, { x: number; y: number }> {
-  const uploaded = nodes.filter(n => n.type === 'uploaded')
-  const external = nodes.filter(n => n.type === 'external')
-  const positions: Record<string, { x: number; y: number }> = {}
+  if (nodes.length === 0) return {}
 
-  const innerR = Math.max(180, uploaded.length * 100)
+  const pos: Record<string, { x: number; y: number }> = {}
 
-  uploaded.forEach((node, i) => {
-    const angle = (2 * Math.PI * i) / Math.max(uploaded.length, 1) - Math.PI / 2
-    positions[node.id] = {
-      x: Math.round(Math.cos(angle) * innerR),
-      y: Math.round(Math.sin(angle) * innerR),
+  // Deterministic circular init — slight offset breaks perfect symmetry
+  const initR = Math.max(150, nodes.length * 28)
+  nodes.forEach((node, i) => {
+    const angle = (2 * Math.PI * i) / nodes.length
+    pos[node.id] = {
+      x: Math.cos(angle) * initR + Math.sin(i * 1.3) * 8,
+      y: Math.sin(angle) * initR + Math.cos(i * 0.7) * 8,
     }
   })
 
-  // Group external by primary uploaded connection
-  const extToUploaded = new Map<string, string>()
-  edges.forEach(e => {
-    if (e.source.startsWith('ext-')) extToUploaded.set(e.source, e.target)
-    if (e.target.startsWith('ext-')) extToUploaded.set(e.target, e.source)
-  })
+  // Virtual edges between uploaded nodes keep them from drifting apart
+  const uploadedIds = nodes.filter(n => n.type === 'uploaded').map(n => n.id)
+  const allEdges = [...edges]
+  for (let i = 0; i < uploadedIds.length; i++) {
+    for (let j = i + 1; j < uploadedIds.length; j++) {
+      allEdges.push({ id: `__group-${i}-${j}`, source: uploadedIds[i], target: uploadedIds[j], relation: 'recommendation' })
+    }
+  }
 
-  const uploadedToExts = new Map<string, string[]>()
-  external.forEach(ext => {
-    const parent = extToUploaded.get(ext.id)
-    if (!parent) return
-    if (!uploadedToExts.has(parent)) uploadedToExts.set(parent, [])
-    uploadedToExts.get(parent)!.push(ext.id)
-  })
+  const area = Math.max(nodes.length * 55000, 800 * 600)
+  const k = Math.sqrt(area / nodes.length) * 0.85
+  const gravity = 0.06
+  const ITER = 180
+  let temp = Math.sqrt(area) * 0.1
+  const cooling = Math.pow(0.01 / temp, 1 / ITER)
 
-  const outerR = innerR * 2.4
-  uploaded.forEach(uNode => {
-    const exts = uploadedToExts.get(uNode.id) ?? []
-    const centre = (2 * Math.PI * uploaded.indexOf(uNode)) / Math.max(uploaded.length, 1) - Math.PI / 2
-    const spread = Math.PI / Math.max(uploaded.length, 1)
-    exts.forEach((extId, j) => {
-      if (positions[extId]) return
-      const angle = centre + (exts.length > 1 ? (j / (exts.length - 1) - 0.5) * spread : 0)
-      positions[extId] = {
-        x: Math.round(Math.cos(angle) * outerR),
-        y: Math.round(Math.sin(angle) * outerR),
+  for (let iter = 0; iter < ITER; iter++) {
+    const disp: Record<string, { x: number; y: number }> = {}
+    nodes.forEach(n => { disp[n.id] = { x: 0, y: 0 } })
+
+    // Repulsion
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j]
+        const dx = pos[a.id].x - pos[b.id].x
+        const dy = pos[a.id].y - pos[b.id].y
+        const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.1)
+        const f = (k * k) / dist
+        const fx = (dx / dist) * f, fy = (dy / dist) * f
+        disp[a.id].x += fx; disp[a.id].y += fy
+        disp[b.id].x -= fx; disp[b.id].y -= fy
       }
+    }
+
+    // Attraction along edges
+    allEdges.forEach(e => {
+      const s = pos[e.source], t = pos[e.target]
+      if (!s || !t) return
+      const dx = s.x - t.x, dy = s.y - t.y
+      const dist = Math.max(Math.sqrt(dx * dx + dy * dy), 0.1)
+      const f = (dist * dist) / k
+      const fx = (dx / dist) * f, fy = (dy / dist) * f
+      disp[e.source].x -= fx; disp[e.source].y -= fy
+      disp[e.target].x += fx; disp[e.target].y += fy
     })
+
+    // Gravity toward center
+    nodes.forEach(n => {
+      disp[n.id].x -= pos[n.id].x * gravity
+      disp[n.id].y -= pos[n.id].y * gravity
+    })
+
+    // Apply with temperature cap
+    nodes.forEach(n => {
+      const d = disp[n.id]
+      const mag = Math.max(Math.sqrt(d.x * d.x + d.y * d.y), 0.1)
+      const capped = Math.min(mag, temp)
+      pos[n.id].x += (d.x / mag) * capped
+      pos[n.id].y += (d.y / mag) * capped
+    })
+
+    temp *= cooling
+  }
+
+  Object.keys(pos).forEach(id => {
+    pos[id].x = Math.round(pos[id].x)
+    pos[id].y = Math.round(pos[id].y)
   })
 
-  return positions
+  return pos
 }
