@@ -8,8 +8,6 @@
 # Requires .env.production in the project root.
 # Database is external (RDS) — no postgres container here.
 
-version: "3.9"
-
 x-api-base: &api-base
   build:
     context: ./Server
