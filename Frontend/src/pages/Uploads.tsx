@@ -600,6 +600,10 @@ function DiscoverTab({ doc }: { doc: Document }) {
   const [importingId, setImportingId] = useState<string | null>(null)
   const [filter, setFilter] = useState<RelatedPaper['relation'] | 'all'>('all')
   const [sortBy, setSortBy] = useState<'citations' | 'year'>('citations')
+  const [page, setPage] = useState(1)
+
+  function changeFilter(f: RelatedPaper['relation'] | 'all') { setFilter(f); setPage(1) }
+  function toggleSort() { setSortBy(s => s === 'citations' ? 'year' : 'citations'); setPage(1) }
 
   function handleImport(paper: RelatedPaper) {
     if (!paper.open_access_url) return
@@ -716,7 +720,7 @@ function DiscoverTab({ doc }: { doc: Document }) {
         {filterTabs.map(tab => (
           <button
             key={tab.key}
-            onClick={() => setFilter(tab.key)}
+            onClick={() => changeFilter(tab.key)}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
               filter === tab.key
                 ? 'border-violet-600 bg-violet-950/60 text-violet-300'
@@ -729,7 +733,7 @@ function DiscoverTab({ doc }: { doc: Document }) {
         <div className="ml-auto flex items-center gap-1">
           <span className="text-xs text-slate-500">Sort:</span>
           <button
-            onClick={() => setSortBy(s => s === 'citations' ? 'year' : 'citations')}
+            onClick={toggleSort}
             className="rounded-full border border-slate-300 dark:border-slate-700 px-3 py-1 text-xs text-slate-500 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-700 dark:hover:text-slate-200 transition"
           >
             {sortBy === 'citations' ? 'Citations' : 'Year'}
@@ -740,14 +744,24 @@ function DiscoverTab({ doc }: { doc: Document }) {
       {filtered.length === 0 ? (
         <p className="py-8 text-center text-sm text-slate-500">No papers match this filter.</p>
       ) : (
-        filtered.map(paper => (
-          <PaperCard
-            key={paper.paper_id}
-            paper={paper}
-            onImport={() => handleImport(paper)}
-            importing={importingId === paper.paper_id}
-          />
-        ))
+        <>
+          {filtered.slice(0, page * 5).map(paper => (
+            <PaperCard
+              key={paper.paper_id}
+              paper={paper}
+              onImport={() => handleImport(paper)}
+              importing={importingId === paper.paper_id}
+            />
+          ))}
+          {page * 5 < filtered.length && (
+            <button
+              onClick={() => setPage(p => p + 1)}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:border-violet-500 hover:text-violet-400 transition"
+            >
+              Load more ({filtered.length - page * 5} remaining)
+            </button>
+          )}
+        </>
       )}
     </div>
   )
