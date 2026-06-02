@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { useCurrentUser } from '@/hooks/useAuth'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import MobileNav from './MobileNav'
 
 export default function ProtectedRoute() {
   const location = useLocation()
@@ -23,7 +24,8 @@ export default function ProtectedRoute() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <MobileNav />
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-24 sm:pb-8 sm:px-6 lg:px-8">
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 10 }}
