@@ -91,7 +91,7 @@ jobs:
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=["set -e","export HOME=/root","GH_TOKEN=$(aws ssm get-parameter --name /quillara/github-token --with-decryption --region us-east-2 --query Parameter.Value --output text)","git config --global --add safe.directory /home/ubuntu/StudyAid","cd /home/ubuntu/StudyAid","git remote set-url origin https://x-access-token:${GH_TOKEN}@github.com/Lord-selasi/StudyAid.git","git pull origin main","git remote set-url origin https://github.com/Lord-selasi/StudyAid.git","docker compose -f docker-compose.aws.yml build","docker compose -f docker-compose.aws.yml up -d --remove-orphans"]' \
+            --parameters 'commands=["set -e","export HOME=/root","GH_TOKEN=$(/usr/local/bin/aws ssm get-parameter --name /quillara/github-token --with-decryption --region us-east-2 --query Parameter.Value --output text)","git config --global --add safe.directory /home/ubuntu/StudyAid","cd /home/ubuntu/StudyAid","git remote set-url origin https://x-access-token:${GH_TOKEN}@github.com/Lord-selasi/StudyAid.git","git pull origin main","git remote set-url origin https://github.com/Lord-selasi/StudyAid.git","docker compose -f docker-compose.aws.yml build","docker compose -f docker-compose.aws.yml up -d --remove-orphans"]' \
             --query "Command.CommandId" --output text)
           aws ssm wait command-executed \
             --command-id "$COMMAND_ID" \
