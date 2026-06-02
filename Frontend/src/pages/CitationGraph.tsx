@@ -307,6 +307,14 @@ export default function CitationGraphPage() {
     setSelectedNode(null)
   }, [])
 
+  const onNodeMouseEnter = useCallback((_: React.MouseEvent, node: { id: string }) => {
+    setHoveredNodeId(node.id)
+  }, [])
+
+  const onNodeMouseLeave = useCallback(() => {
+    setHoveredNodeId(null)
+  }, [])
+
   const readyCount = documents.filter(d => d.status === 'ready').length
 
   if (documents.length === 0) {
@@ -365,8 +373,8 @@ export default function CitationGraphPage() {
               edgeTypes={edgeTypes}
               onNodeClick={onNodeClick}
               onPaneClick={onPaneClick}
-              onNodeMouseEnter={useCallback((_: React.MouseEvent, node: { id: string }) => setHoveredNodeId(node.id), [])}
-              onNodeMouseLeave={useCallback(() => setHoveredNodeId(null), [])}
+              onNodeMouseEnter={onNodeMouseEnter}
+              onNodeMouseLeave={onNodeMouseLeave}
               fitView
               fitViewOptions={{ padding: 0.15 }}
               minZoom={0.15}
