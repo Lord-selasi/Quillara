@@ -187,7 +187,7 @@ export default function Billing() {
           />
           <PlanCard
             title="Pro"
-            price="$12"
+            price="$10"
             period="/ month"
             features={PRO_FEATURES}
             highlight
