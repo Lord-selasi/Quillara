@@ -75,6 +75,127 @@ const steps = [
   },
 ]
 
+// Lightweight SVG mock of the real citation graph — intentionally not React Flow,
+// to keep the Landing chunk lean. Mirrors the product's node/edge styling.
+const GRAPH_NODES: Record<string, { cx: number; cy: number; w: number; h: number; type: 'uploaded' | 'external'; label: string; sub?: string }> = {
+  u1: { cx: 400, cy: 215, w: 184, h: 54, type: 'uploaded', label: 'Attention Is All You Need', sub: 'Your paper' },
+  u2: { cx: 158, cy: 322, w: 126, h: 46, type: 'uploaded', label: 'BERT', sub: 'Your paper' },
+  e1: { cx: 132, cy: 92, w: 116, h: 36, type: 'external', label: 'Neural MT' },
+  e2: { cx: 648, cy: 96, w: 96, h: 36, type: 'external', label: 'GPT-3' },
+  e3: { cx: 690, cy: 300, w: 116, h: 36, type: 'external', label: 'RoBERTa' },
+  e4: { cx: 556, cy: 398, w: 96, h: 36, type: 'external', label: 'ELMo' },
+  e5: { cx: 322, cy: 412, w: 120, h: 36, type: 'external', label: 'Word2Vec' },
+}
+
+const EDGE_COLOR = { reference: '#818cf8', citation: '#34d399', recommendation: '#475569' } as const
+
+const GRAPH_EDGES: { from: keyof typeof GRAPH_NODES; to: keyof typeof GRAPH_NODES; rel: keyof typeof EDGE_COLOR }[] = [
+  { from: 'u1', to: 'e1', rel: 'reference' },
+  { from: 'u1', to: 'e2', rel: 'citation' },
+  { from: 'u1', to: 'e3', rel: 'recommendation' },
+  { from: 'u1', to: 'u2', rel: 'reference' },
+  { from: 'u1', to: 'e4', rel: 'citation' },
+  { from: 'u2', to: 'e5', rel: 'reference' },
+]
+
+function CitationGraphPreview() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 28, scale: 0.98 }}
+      whileInView={{ opacity: 1, y: 0, scale: 1 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.6, ease: 'easeOut' }}
+      className="relative mx-auto mt-16 max-w-4xl"
+    >
+      <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-tr from-violet-600/20 via-transparent to-cyan-500/20 blur-2xl" aria-hidden />
+
+      <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 shadow-2xl backdrop-blur">
+        {/* window chrome */}
+        <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 px-4 py-2.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
+          <span className="ml-2 text-xs font-medium text-slate-500">Citation Network · quillara.org</span>
+        </div>
+
+        {/* graph canvas — always dark to match the real product and guarantee contrast */}
+        <div className="relative bg-slate-950">
+          <svg viewBox="0 0 800 470" className="block w-full" role="img" aria-label="Citation network visualization">
+            {/* edges (rendered first, behind nodes) */}
+            {GRAPH_EDGES.map((e, i) => {
+              const a = GRAPH_NODES[e.from]
+              const b = GRAPH_NODES[e.to]
+              return (
+                <motion.line
+                  key={`${e.from}-${e.to}`}
+                  x1={a.cx} y1={a.cy} x2={b.cx} y2={b.cy}
+                  stroke={EDGE_COLOR[e.rel]}
+                  strokeWidth={1.6}
+                  strokeDasharray={e.rel === 'recommendation' ? '5 4' : undefined}
+                  initial={{ pathLength: 0, opacity: 0 }}
+                  whileInView={{ pathLength: 1, opacity: 0.85 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.9, delay: 0.3 + i * 0.12, ease: 'easeInOut' }}
+                />
+              )
+            })}
+
+            {/* pulse behind the primary uploaded node */}
+            <motion.circle
+              cx={GRAPH_NODES.u1.cx} cy={GRAPH_NODES.u1.cy}
+              fill="#8b5cf6"
+              initial={{ r: 30, opacity: 0.35 }}
+              animate={{ r: [30, 64, 30], opacity: [0.3, 0, 0.3] }}
+              transition={{ duration: 3.5, repeat: Infinity, ease: 'easeOut' }}
+            />
+
+            {/* nodes */}
+            {Object.entries(GRAPH_NODES).map(([id, n], i) => {
+              const isUploaded = n.type === 'uploaded'
+              return (
+                <motion.g
+                  key={id}
+                  animate={{ y: [0, i % 2 ? -4 : 4, 0] }}
+                  transition={{ duration: 5 + i * 0.6, repeat: Infinity, ease: 'easeInOut' }}
+                >
+                  <rect
+                    x={n.cx - n.w / 2} y={n.cy - n.h / 2} width={n.w} height={n.h}
+                    rx={isUploaded ? 11 : 8}
+                    fill={isUploaded ? '#0f172a' : 'rgba(30,41,59,0.85)'}
+                    stroke={isUploaded ? '#8b5cf6' : '#475569'}
+                    strokeWidth={isUploaded ? 2 : 1}
+                  />
+                  <text
+                    x={n.cx} y={isUploaded && n.sub ? n.cy - 3 : n.cy + 4}
+                    textAnchor="middle"
+                    fill={isUploaded ? '#fff' : '#cbd5e1'}
+                    fontSize={isUploaded ? 13 : 11}
+                    fontWeight={isUploaded ? 600 : 500}
+                  >
+                    {n.label}
+                  </text>
+                  {isUploaded && n.sub && (
+                    <text x={n.cx} y={n.cy + 13} textAnchor="middle" fill="#a78bfa" fontSize={9.5}>
+                      {n.sub}
+                    </text>
+                  )}
+                </motion.g>
+              )
+            })}
+          </svg>
+
+          {/* legend */}
+          <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-[10px] text-slate-400 backdrop-blur">
+            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#818cf8]" />References</span>
+            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#34d399]" />Citations</span>
+            <span className="flex items-center gap-1.5"><span className="h-px w-4 border-t border-dashed border-[#475569]" />Related</span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  )
+}
+
 export default function Landing() {
   return (
     <div className="min-h-screen bg-white dark:bg-slate-950 text-slate-900 dark:text-white overflow-x-hidden">
@@ -82,7 +203,7 @@ export default function Landing() {
       {/* ── Nav ── */}
       <header className="sticky top-0 z-50 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+          <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-violet-600 to-cyan-500 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
             Quillara
           </span>
           <nav className="flex items-center gap-2">
@@ -106,10 +227,14 @@ export default function Landing() {
       <section className="relative isolate overflow-hidden px-4 pb-24 pt-28 sm:px-6 lg:px-8">
         <motion.div
           className="pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-[120px]"
+          animate={{ scale: [1, 1.12, 1], opacity: [0.7, 1, 0.7] }}
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
           aria-hidden
         />
         <motion.div
           className="pointer-events-none absolute right-0 top-0 h-[350px] w-[350px] translate-x-1/3 rounded-full bg-cyan-500/10 blur-[100px]"
+          animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
+          transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
           aria-hidden
         />
         <div
@@ -168,6 +293,8 @@ export default function Landing() {
             </a>
           </motion.div>
         </div>
+
+        <CitationGraphPreview />
       </section>
 
       {/* ── Stats bar ── */}
@@ -424,7 +551,7 @@ export default function Landing() {
               <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-600">Support</p>
               <ul className="space-y-3 text-sm text-slate-500 dark:text-slate-400">
                 <li>
-                  <a href="mailto:support@quillara.app" className="transition hover:text-slate-900 dark:hover:text-white">Contact us</a>
+                  <a href="mailto:support@quillara.org" className="transition hover:text-slate-900 dark:hover:text-white">Contact us</a>
                 </li>
                 <li><a href="#" className="transition hover:text-slate-900 dark:hover:text-white">Privacy policy</a></li>
                 <li><a href="#" className="transition hover:text-slate-900 dark:hover:text-white">Terms of service</a></li>
