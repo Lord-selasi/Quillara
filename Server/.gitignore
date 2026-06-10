@@ -7,3 +7,6 @@ __pycache__/
 .env.local
 .env.*
 .DS_Store
+
+# Local debug/scratch scripts
+debug_splitter.py
