@@ -15,15 +15,25 @@ export function initMonitoring() {
 
   const posthogKey = import.meta.env.VITE_POSTHOG_KEY
   if (posthogKey) {
-    posthog.init(posthogKey, {
-      api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
-      capture_pageview: false,
-      capture_pageleave: true,
-      persistence: 'localStorage',
-      loaded: (ph) => {
-        if (import.meta.env.DEV) ph.debug()
-      },
-    })
+    // Defer analytics init off the critical path so it doesn't compete with
+    // first paint / time-to-interactive. Sentry stays eager above to preserve
+    // load-phase error capture. requestIdleCallback is absent in older Safari.
+    const initPosthog = () =>
+      posthog.init(posthogKey, {
+        api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
+        capture_pageview: false,
+        capture_pageleave: true,
+        persistence: 'localStorage',
+        loaded: (ph) => {
+          if (import.meta.env.DEV) ph.debug()
+        },
+      })
+
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(initPosthog, { timeout: 2000 })
+    } else {
+      setTimeout(initPosthog, 1)
+    }
   }
 }
 

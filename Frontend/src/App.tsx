@@ -1,27 +1,39 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AnimatePresence } from 'framer-motion'
 import { Toaster } from 'sonner'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import ProtectedRoute from '@/components/layout/ProtectedRoute'
-import Landing from '@/pages/Landing'
-import Login from '@/pages/Login'
-import Register from '@/pages/Register'
-import Dashboard from '@/pages/Dashboard'
-import Uploads from '@/pages/Uploads'
-import Chat from '@/pages/Chat'
-import Settings from '@/pages/Settings'
-import Billing from '@/pages/Billing'
-import Admin from '@/pages/Admin'
-import CitationGraph from '@/pages/CitationGraph'
-import ForgotPassword from '@/pages/ForgotPassword'
-import ResetPassword from '@/pages/ResetPassword'
-import VerifyEmail from '@/pages/VerifyEmail'
-import ResendVerification from '@/pages/ResendVerification'
 import { useCurrentUser } from '@/hooks/useAuth'
 import { identifyUser, resetUser, capturePageview } from '@/lib/monitoring'
 import { ThemeProvider, useTheme } from '@/context/ThemeContext'
+
+// Lazy-load every route so the entry bundle no longer ships React Flow,
+// the full chat/upload UI, and all pages a visitor may never reach.
+// Each route becomes its own chunk, fetched on first navigation.
+const Landing = lazy(() => import('@/pages/Landing'))
+const Login = lazy(() => import('@/pages/Login'))
+const Register = lazy(() => import('@/pages/Register'))
+const Dashboard = lazy(() => import('@/pages/Dashboard'))
+const Uploads = lazy(() => import('@/pages/Uploads'))
+const Chat = lazy(() => import('@/pages/Chat'))
+const Settings = lazy(() => import('@/pages/Settings'))
+const Billing = lazy(() => import('@/pages/Billing'))
+const Admin = lazy(() => import('@/pages/Admin'))
+const CitationGraph = lazy(() => import('@/pages/CitationGraph'))
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
+const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'))
+const ResendVerification = lazy(() => import('@/pages/ResendVerification'))
+
+function PageLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-white dark:bg-slate-950">
+      <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-violet-500 dark:border-slate-700 dark:border-t-violet-400" />
+    </div>
+  )
+}
 
 function AdminRoute() {
   const { data: user, isLoading } = useCurrentUser()
@@ -59,9 +71,10 @@ function AnimatedRoutes() {
   }, [location.pathname])
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <Routes location={location} key={location.pathname}>
-        {/* Public */}
+    <Suspense fallback={<PageLoader />}>
+      <AnimatePresence mode="wait" initial={false}>
+        <Routes location={location} key={location.pathname}>
+          {/* Public */}
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -93,8 +106,9 @@ function AnimatedRoutes() {
             </div>
           </div>
         } />
-      </Routes>
-    </AnimatePresence>
+        </Routes>
+      </AnimatePresence>
+    </Suspense>
   )
 }
 
