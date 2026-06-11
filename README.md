@@ -493,4 +493,4 @@ bash deploy/deploy-frontend.sh
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+Proprietary — all rights reserved. See [LICENSE](LICENSE) for details.
