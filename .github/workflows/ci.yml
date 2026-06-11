@@ -3,6 +3,12 @@ name: CI / CD
 on:
   push:
     branches: [main]
+    # Docs/license-only changes don't affect the build or runtime — skip the
+    # test+build+deploy pipeline for them. A mixed push (code + docs) still runs.
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - 'docs/**'
   pull_request:
     branches: [main]
 
