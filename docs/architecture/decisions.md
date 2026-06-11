@@ -181,3 +181,13 @@ Key architectural choices and the reasoning behind them.
 **Why:** Losing a half-written message on accidental navigation is a significant UX friction point. `localStorage` persistence is zero-cost server-side and requires no API changes.
 
 **Tradeoff:** Drafts are not synced across devices or browsers. Acceptable for a single-session research tool.
+
+---
+
+## Route-based code splitting with lazy-loaded chunks
+
+**Decision:** Every page route is loaded via `React.lazy` + `Suspense` rather than imported eagerly into a single bundle. Each route compiles to its own hashed chunk, fetched on first navigation.
+
+**Why:** Eager imports produced one ~1.34 MB bundle (416 KB gzip) that every entry page — including the lightweight `/login` form — had to download before first render, dragging React Flow (the citation graph) and the full chat UI onto the critical path. Splitting per route drops the entry bundle to ~254 KB gzip (−39%); heavy routes like `/citation-graph` and `/chat` only load when visited.
+
+**Tradeoff:** Lazy chunks can 404 after a deploy. The frontend ships to S3 with `aws s3 sync --delete`, which removes the previous build's hashed chunks; a tab opened before the deploy still references them. `ErrorBoundary` detects the dynamic-import failure and forces a one-time reload (guarded against loops via a 10 s `sessionStorage` timestamp) to fetch the fresh `index.html` and chunks. First navigation to an uncached route also shows a brief `Suspense` fallback instead of an instant transition.
