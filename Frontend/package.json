@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.3.2",
+    "@hookform/resolvers": "^5.4.0",
     "@sentry/react": "^10.53.1",
     "@tanstack/react-query": "^5.17.0",
     "@xyflow/react": "^12.11.0",
@@ -18,14 +18,14 @@
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.14.0",
     "posthog-js": "^1.373.5",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
     "react-hook-form": "^7.49.2",
     "react-markdown": "^10.1.0",
-    "react-router-dom": "^6.21.1",
+    "react-router-dom": "^7.17.0",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
-    "zod": "^3.22.4"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@types/node": "^20.10.6",
