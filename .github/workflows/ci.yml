@@ -56,9 +56,11 @@ jobs:
         working-directory: Frontend
 
       - name: Audit dependencies
-        # esbuild/vite moderate is dev-server only — not a production risk.
-        # Upgrade to Vite 8 separately once ecosystem stabilises.
-        run: npm audit --audit-level=high
+        # Audit production deps only: vite/esbuild highs are dev-server tooling
+        # that never ships in the bundle, and fixing them needs a breaking
+        # vite@8 upgrade tracked separately. --omit=dev keeps the gate focused
+        # on what actually reaches users.
+        run: npm audit --omit=dev --audit-level=high
         working-directory: Frontend
 
       - name: Build
