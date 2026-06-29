@@ -56,7 +56,7 @@ export default function ResetPassword() {
           ) : (
             <>
               <div className="mb-8 text-center">
-                <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                <Link to="/" className="font-display text-2xl font-semibold tracking-tight text-fg">
                   Quillara
                 </Link>
                 <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Set new password</h1>

@@ -5,7 +5,7 @@ import { useCurrentUser, useLogout } from '@/hooks/useAuth'
 import { useTheme } from '@/context/ThemeContext'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `text-sm transition ${isActive ? 'text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'}`
+  `text-sm transition ${isActive ? 'text-accent font-medium' : 'text-fg-muted hover:text-fg'}`
 
 export default function Navbar() {
   const { data: user } = useCurrentUser()
@@ -14,15 +14,15 @@ export default function Navbar() {
   const { theme, toggleTheme } = useTheme()
 
   return (
-    <nav className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
+    <nav className="border-b border-border bg-surface-elevated">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-8">
             <NavLink
               to="/dashboard"
-              className="font-display text-lg font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent"
+              className="font-display text-xl font-semibold tracking-tight text-fg"
             >
-              Quillara
+              Quillara<span className="text-accent">.</span>
             </NavLink>
             <div className="hidden items-center gap-6 sm:flex">
               <NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink>
@@ -36,9 +36,9 @@ export default function Navbar() {
             {user && (
               <>
                 <div className="hidden items-center gap-2 sm:flex">
-                  <span className="text-sm text-slate-500 dark:text-slate-400">{user.username}</span>
+                  <span className="text-sm text-fg-muted">{user.username}</span>
                   {user.is_premium && (
-                    <span className="rounded-full bg-violet-900/50 border border-violet-700/50 px-2 py-0.5 text-xs font-medium text-violet-300">
+                    <span className="rounded-full bg-accent/15 border border-accent/40 px-2 py-0.5 text-xs font-medium text-accent">
                       Premium
                     </span>
                   )}
@@ -50,7 +50,7 @@ export default function Navbar() {
                 <NavLink to="/settings" className={`hidden sm:block ${navLinkClass({ isActive: false })}`}>Settings</NavLink>
                 <button
                   onClick={logout}
-                  className="hidden sm:block text-sm text-slate-500 dark:text-slate-500 transition hover:text-slate-900 dark:hover:text-white"
+                  className="hidden sm:block text-sm text-fg-muted transition hover:text-fg"
                 >
                   Log out
                 </button>
@@ -61,14 +61,14 @@ export default function Navbar() {
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="p-2 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              className="p-2 rounded-md text-fg-muted hover:text-fg hover:bg-surface-hover transition"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {/* Mobile hamburger */}
             <button
-              className="sm:hidden p-2 rounded-md text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              className="sm:hidden p-2 rounded-md text-fg-muted hover:text-fg hover:bg-surface-hover transition"
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={mobileOpen}
@@ -81,45 +81,45 @@ export default function Navbar() {
 
       {/* Mobile dropdown */}
       {mobileOpen && (
-        <div className="sm:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-4 py-3 space-y-1">
+        <div className="sm:hidden border-t border-border bg-surface-elevated px-4 py-3 space-y-1">
           <NavLink
             to="/dashboard"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             Dashboard
           </NavLink>
           <NavLink
             to="/uploads"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             My Papers
           </NavLink>
           <NavLink
             to="/chat"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             Research Chat
           </NavLink>
           <NavLink
             to="/citation-graph"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             Citation Map
           </NavLink>
           <NavLink
             to="/billing"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             Billing
           </NavLink>
           <NavLink
             to="/settings"
-            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-medium' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800'}`}
+            className={({ isActive }) => `block px-3 py-2 rounded-md text-sm ${isActive ? 'bg-surface-hover text-fg font-medium border-l-2 border-accent' : 'text-fg-muted hover:text-fg hover:bg-surface-hover'}`}
             onClick={() => setMobileOpen(false)}
           >
             Settings
@@ -127,7 +127,7 @@ export default function Navbar() {
           {user && (
             <button
               onClick={() => { setMobileOpen(false); logout() }}
-              className="block w-full text-left px-3 py-2 rounded-md text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition"
+              className="block w-full text-left px-3 py-2 rounded-md text-sm text-fg-muted hover:text-fg hover:bg-surface-hover transition"
             >
               Log out
             </button>
@@ -136,7 +136,7 @@ export default function Navbar() {
             <button
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+              className="flex items-center gap-2 text-sm text-fg-muted hover:text-fg transition"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               {theme === 'dark' ? 'Light mode' : 'Dark mode'}

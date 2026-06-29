@@ -92,7 +92,7 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
           Welcome back,{' '}
           {user?.username
-            ? <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">{user.username}</span>
+            ? <span className="italic text-accent">{user.username}</span>
             : <span className="inline-block w-28 h-6 bg-slate-200 dark:bg-slate-700 rounded animate-pulse align-middle" />
           }
         </h1>
@@ -104,7 +104,7 @@ export default function Dashboard() {
       {/* Free plan banner */}
       {!user?.is_premium && (
         <motion.div custom={1} variants={fadeUp} initial="hidden" animate="show"
-          className="flex items-center justify-between rounded-xl border border-violet-800/40 bg-violet-900/10 px-5 py-3.5"
+          className="flex items-center justify-between rounded-xl border border-accent/40 bg-accent/10 px-5 py-3.5"
         >
           <div>
             <p className="text-sm font-medium text-violet-200">Free plan</p>
@@ -150,7 +150,7 @@ export default function Dashboard() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Link
             to="/uploads"
-            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
+            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-accent/50 hover:bg-primary/5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
               <Upload size={18} />
@@ -164,7 +164,7 @@ export default function Dashboard() {
 
           <Link
             to="/chat"
-            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-violet-700/50 hover:bg-violet-900/10"
+            className="group flex items-center gap-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 transition hover:border-accent/50 hover:bg-primary/5"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-violet-400 transition group-hover:border-violet-600 group-hover:bg-violet-900/40">
               <MessageSquare size={18} />

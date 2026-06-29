@@ -20,6 +20,7 @@ nav:
   - Architecture:
     - System Overview: architecture/overview.md
     - Design Decisions: architecture/decisions.md
+  - Design System: design/design-system.md
   - Data Model: data-model/schema.md
   - API Reference: api/reference.md
   - Processing Pipeline: processing/pipeline.md

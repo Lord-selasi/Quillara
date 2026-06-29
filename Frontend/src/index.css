@@ -2,6 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Quillara "Archival Intelligence" semantic tokens ──────────────────────
+   Channels are space-separated RGB so Tailwind alpha utilities work, e.g.
+   bg-surface/60. See docs/design/design-system.md for the full system. */
+@layer base {
+  :root {
+    /* Light — parchment */
+    --bg: 250 247 241;        --bg-elevated: 255 255 255;
+    --surface: 255 253 248;   --surface-hover: 244 239 230;
+    --border: 229 220 204;    --border-strong: 211 198 178;
+    --fg: 33 30 25;           --fg-muted: 92 84 71;      --fg-subtle: 138 127 108;
+    --primary: 27 67 50;      --primary-fg: 247 243 234; --primary-hover: 35 87 65;
+    --accent: 147 107 30;     --accent-fg: 255 253 245;
+    --ring: 27 67 50;
+    --success: 47 125 82;     --warning: 154 110 28;     --danger: 178 58 46;
+  }
+
+  .dark {
+    /* Dark — warm ink (default for researchers) */
+    --bg: 20 18 14;           --bg-elevated: 28 26 20;
+    --surface: 33 30 23;      --surface-hover: 42 38 29;
+    --border: 50 45 35;       --border-strong: 69 64 47;
+    --fg: 236 230 216;        --fg-muted: 169 159 139;   --fg-subtle: 117 107 89;
+    --primary: 46 106 77;     --primary-fg: 244 240 230; --primary-hover: 58 125 92;
+    --accent: 200 162 74;     --accent-fg: 26 23 16;
+    --ring: 200 162 74;
+    --success: 76 154 110;    --warning: 201 150 47;     --danger: 194 90 69;
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--fg));
+  }
+}
+
+/* Subtle archival paper grain — apply with class="bg-grain" on surfaces/heroes. */
+@layer utilities {
+  .bg-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+}
+
 html {
   color-scheme: light dark;
 }

@@ -4,6 +4,24 @@ Key architectural choices and the reasoning behind them.
 
 ---
 
+## "Archival Intelligence" visual identity over generic AI-SaaS styling
+
+**Decision:** Adopt a deep pine green + antique gold + warm parchment/ink palette
+with a literary serif (Fraunces) for display type, codified as semantic CSS-variable
+tokens. Full spec: [Design System](../design/design-system.md).
+
+**Why:** The original palette (violet `brand` scale, cool `slate` neutrals, a
+`violet→cyan` gradient) is the textbook AI-SaaS look and made Quillara
+indistinguishable from Perplexity/ChatPDF. A scholarly, warm, archival identity
+signals "serious research intelligence" and is memorable in the research-tools space.
+
+**Tradeoff:** ~1,100 hardcoded `slate-*`/`violet-*`/`cyan-*` classes existed. Rather
+than migrate every component at once, the legacy scales are remapped to Stone/Pine/Gold
+in `tailwind.config.js` (instant reskin), with semantic tokens introduced for all new
+work. The two systems coexist until components are migrated incrementally.
+
+---
+
 ## ARQ over Celery for background jobs
 
 **Decision:** Use ARQ (async Redis queue) instead of Celery.

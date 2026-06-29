@@ -756,7 +756,7 @@ function DiscoverTab({ doc }: { doc: Document }) {
           {page * 5 < filtered.length && (
             <button
               onClick={() => setPage(p => p + 1)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:border-violet-500 hover:text-violet-400 transition"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 py-2.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:border-accent hover:text-accent transition"
             >
               Load more ({filtered.length - page * 5} remaining)
             </button>
@@ -932,7 +932,7 @@ function UrlImportPanel({
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-violet-800/40 bg-violet-950/20 px-5 py-6 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-accent/40 bg-accent/10 px-5 py-6 text-center">
       <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-violet-700/40 bg-violet-900/40">
         <Sparkles size={16} className="text-violet-400" />
       </div>
