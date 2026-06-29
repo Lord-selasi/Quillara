@@ -61,7 +61,7 @@ export default function Register() {
           <div className="mb-8">
             <Link
               to="/"
-              className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent"
+              className="font-display text-2xl font-semibold tracking-tight text-fg"
             >
               Quillara
             </Link>
@@ -124,7 +124,7 @@ export default function Register() {
       </div>
 
       {/* ── Right — brand panel (hidden on mobile) ── */}
-      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-300 dark:border-slate-800 bg-gradient-to-br from-violet-950/60 via-slate-900 to-slate-950 px-12 xl:px-16">
+      <div className="relative hidden lg:flex lg:flex-1 flex-col justify-center border-l border-slate-300 dark:border-slate-800 bg-pine-950 bg-grain px-12 xl:px-16">
         <div className="pointer-events-none absolute top-1/4 left-1/2 h-[400px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-600/10 blur-[100px]" />
 
         <div className="relative">
@@ -133,7 +133,7 @@ export default function Register() {
           </div>
           <h2 className="mt-4 font-display text-3xl font-bold leading-tight text-white xl:text-4xl">
             Everything you need to{' '}
-            <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="italic text-accent">
               research smarter
             </span>
           </h2>

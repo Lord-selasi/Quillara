@@ -31,7 +31,7 @@ export default function ForgotPassword() {
       <div className="relative w-full max-w-md">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-2xl">
           <div className="mb-8 text-center">
-            <Link to="/" className="font-display text-2xl font-bold bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+            <Link to="/" className="font-display text-2xl font-semibold tracking-tight text-fg">
               Quillara
             </Link>
             <h1 className="mt-4 text-2xl font-bold text-slate-900 dark:text-white">Forgot password</h1>

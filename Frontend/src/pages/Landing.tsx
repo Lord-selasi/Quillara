@@ -107,7 +107,7 @@ function CitationGraphPreview() {
       transition={{ duration: 0.6, ease: 'easeOut' }}
       className="relative mx-auto mt-16 max-w-4xl"
     >
-      <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-tr from-violet-600/20 via-transparent to-cyan-500/20 blur-2xl" aria-hidden />
+      <div className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-pine-900/20 blur-3xl" aria-hidden />
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 shadow-2xl backdrop-blur">
         {/* window chrome */}
@@ -203,7 +203,7 @@ export default function Landing() {
       {/* ── Nav ── */}
       <header className="sticky top-0 z-50 border-b border-slate-200/60 dark:border-slate-800/60 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-violet-600 to-cyan-500 dark:from-white dark:to-slate-400 bg-clip-text text-transparent">
+          <span className="font-display text-xl font-semibold tracking-tight text-fg">
             Quillara
           </span>
           <nav className="flex items-center gap-2">
@@ -261,7 +261,7 @@ export default function Landing() {
             className="font-display text-5xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl"
           >
             Research smarter.{' '}
-            <span className="bg-gradient-to-r from-violet-400 via-violet-300 to-cyan-400 bg-clip-text text-transparent">
+            <span className="italic text-accent">
               Write with confidence.
             </span>
           </motion.h1>
@@ -331,9 +331,9 @@ export default function Landing() {
 
           <div className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {/* connector lines (desktop) */}
-            <div className="absolute left-1/4 right-3/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/40 to-violet-500/10 lg:block" aria-hidden />
-            <div className="absolute left-2/4 right-2/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/30 to-violet-500/30 lg:block" aria-hidden />
-            <div className="absolute left-3/4 right-1/4 top-7 hidden h-px translate-x-full bg-gradient-to-r from-violet-500/10 to-violet-500/40 lg:block" aria-hidden />
+            <div className="absolute left-1/4 right-3/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
+            <div className="absolute left-2/4 right-2/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
+            <div className="absolute left-3/4 right-1/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
 
             {steps.map((item, i) => (
               <motion.div
@@ -491,7 +491,7 @@ export default function Landing() {
       <motion.section
         initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }} transition={{ duration: 0.55 }}
-        className="mx-4 mb-24 overflow-hidden rounded-3xl bg-gradient-to-br from-violet-900/80 via-violet-800/60 to-slate-900 sm:mx-6 lg:mx-auto lg:max-w-5xl"
+        className="mx-4 mb-24 overflow-hidden rounded-3xl bg-pine-900 bg-grain sm:mx-6 lg:mx-auto lg:max-w-5xl"
       >
         <div className="relative px-8 py-16 text-center sm:px-12">
           <motion.div
