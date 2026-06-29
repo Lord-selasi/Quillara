@@ -93,15 +93,15 @@ function MessageBubble({ msg }: { msg: ChatMessage | { id: string; role: 'assist
       className={`flex w-full ${isUser ? 'justify-end' : 'justify-start'} mb-4`}
     >
       {!isUser && (
-        <div className="mr-2 mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-900/60 ring-1 ring-violet-700/50">
-          <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+        <div className="mr-2 mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/20 ring-1 ring-accent/40">
+          <Sparkles className="h-3.5 w-3.5 text-accent" />
         </div>
       )}
       <div
         className={`max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
           isUser
-            ? 'rounded-tr-sm bg-violet-600 text-white'
-            : 'rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 ring-1 ring-slate-200/60 dark:ring-slate-700/60'
+            ? 'rounded-tr-sm bg-primary text-primary-fg shadow-warm-sm'
+            : 'rounded-tl-sm bg-surface text-fg border border-border border-l-2 border-l-accent'
         }`}
       >
         {'streaming' in msg && msg.streaming && msg.content === '' ? (
@@ -113,16 +113,16 @@ function MessageBubble({ msg }: { msg: ChatMessage | { id: string; role: 'assist
             remarkPlugins={[remarkGfm]}
             components={{
               p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
-              strong: ({ children }) => <strong className="font-semibold text-slate-900 dark:text-white">{children}</strong>,
-              ul: ({ children }) => <ul className="my-2 space-y-1 pl-4 list-disc marker:text-slate-400 dark:marker:text-slate-500">{children}</ul>,
-              ol: ({ children }) => <ol className="my-2 space-y-1 pl-4 list-decimal marker:text-slate-400 dark:marker:text-slate-500">{children}</ol>,
+              strong: ({ children }) => <strong className="font-semibold text-fg">{children}</strong>,
+              ul: ({ children }) => <ul className="my-2 space-y-1 pl-4 list-disc marker:text-fg-subtle">{children}</ul>,
+              ol: ({ children }) => <ol className="my-2 space-y-1 pl-4 list-decimal marker:text-fg-subtle">{children}</ol>,
               li: ({ children }) => <li className="leading-relaxed">{children}</li>,
-              code: ({ children }) => <code className="rounded bg-slate-200/60 dark:bg-slate-700/60 px-1 py-0.5 text-xs font-mono text-violet-600 dark:text-violet-300">{children}</code>,
-              pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-lg bg-slate-200 dark:bg-slate-900 p-3 text-xs font-mono text-slate-700 dark:text-slate-300 ring-1 ring-slate-300 dark:ring-slate-700">{children}</pre>,
-              a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-violet-400 underline underline-offset-2 hover:text-violet-300">{children}</a>,
-              h1: ({ children }) => <p className="mb-1 font-semibold text-slate-900 dark:text-white">{children}</p>,
-              h2: ({ children }) => <p className="mb-1 font-semibold text-slate-900 dark:text-white">{children}</p>,
-              h3: ({ children }) => <p className="mb-1 font-medium text-slate-700 dark:text-slate-200">{children}</p>,
+              code: ({ children }) => <code className="rounded bg-surface-hover px-1 py-0.5 text-xs font-mono text-accent">{children}</code>,
+              pre: ({ children }) => <pre className="my-2 overflow-x-auto rounded-lg bg-surface-hover p-3 text-xs font-mono text-fg border border-border">{children}</pre>,
+              a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:brightness-110">{children}</a>,
+              h1: ({ children }) => <p className="mb-1 font-semibold text-fg">{children}</p>,
+              h2: ({ children }) => <p className="mb-1 font-semibold text-fg">{children}</p>,
+              h3: ({ children }) => <p className="mb-1 font-medium text-fg">{children}</p>,
               hr: () => <hr className="my-3 border-slate-300 dark:border-slate-700" />,
               blockquote: ({ children }) => <blockquote className="border-l-2 border-violet-700 pl-3 text-slate-500 dark:text-slate-400 italic">{children}</blockquote>,
             }}
