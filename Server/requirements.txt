@@ -54,7 +54,7 @@ PyMuPDF==1.23.8
 pyclamd==0.4.0
 
 # Vector storage
-pgvector>=0.2.4,<1.0.0
+pgvector>=0.4.2,<1.0.0
 
 # Embeddings
 sentence-transformers==2.7.0
