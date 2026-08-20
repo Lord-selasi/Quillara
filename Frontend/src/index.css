@@ -16,6 +16,10 @@
     --accent: 147 107 30;     --accent-fg: 255 253 245;
     --ring: 27 67 50;
     --success: 47 125 82;     --warning: 154 110 28;     --danger: 178 58 46;
+    /* Functional-accent spectrum — warm archival hues for category coding
+       (doc types, chat modes, citation styles). Never violet/blue/cyan. */
+    --cat-pine: 27 67 50;     --cat-gold: 147 107 30;     --cat-clay: 178 74 58;
+    --cat-sienna: 150 90 40;  --cat-olive: 98 104 46;     --cat-plum: 120 70 90;
   }
 
   .dark {
@@ -28,6 +32,9 @@
     --accent: 200 162 74;     --accent-fg: 26 23 16;
     --ring: 200 162 74;
     --success: 76 154 110;    --warning: 201 150 47;     --danger: 194 90 69;
+    /* Brighter for legibility on ink */
+    --cat-pine: 90 160 125;   --cat-gold: 200 162 74;     --cat-clay: 210 120 100;
+    --cat-sienna: 200 140 90; --cat-olive: 160 168 100;   --cat-plum: 180 130 150;
   }
 
   body {

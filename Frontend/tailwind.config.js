@@ -44,6 +44,15 @@ const semantic = {
   success: 'rgb(var(--success) / <alpha-value>)',
   warning: 'rgb(var(--warning) / <alpha-value>)',
   danger: 'rgb(var(--danger) / <alpha-value>)',
+  // Functional-accent spectrum for category coding (see design-system.md).
+  cat: {
+    pine:   'rgb(var(--cat-pine) / <alpha-value>)',
+    gold:   'rgb(var(--cat-gold) / <alpha-value>)',
+    clay:   'rgb(var(--cat-clay) / <alpha-value>)',
+    sienna: 'rgb(var(--cat-sienna) / <alpha-value>)',
+    olive:  'rgb(var(--cat-olive) / <alpha-value>)',
+    plum:   'rgb(var(--cat-plum) / <alpha-value>)',
+  },
 }
 
 export default {
