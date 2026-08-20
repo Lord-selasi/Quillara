@@ -18,22 +18,22 @@ const chatModes = [
     icon: MessageSquare,
     title: 'Deep Research Chat',
     desc: 'Ask anything about your uploaded papers. Every answer is grounded in your own library — with cited source passages, not hallucinations.',
-    accent: 'text-violet-400',
-    bg: 'bg-violet-900/20 border-violet-700/30',
+    accent: 'text-[#5AA07D]',
+    bg: 'bg-[#5AA07D]/10 border-[#5AA07D]/25',
   },
   {
     icon: Search,
     title: 'Gap Analysis',
     desc: 'Surface the blind spots. AI scans your literature and highlights unexplored angles, conflicting findings, and open questions worth pursuing.',
-    accent: 'text-cyan-400',
-    bg: 'bg-cyan-900/20 border-cyan-700/30',
+    accent: 'text-[#C8A24A]',
+    bg: 'bg-[#C8A24A]/10 border-[#C8A24A]/25',
   },
   {
     icon: Brain,
     title: 'AI Research Mentor',
     desc: 'Think out loud with an AI that understands your papers. Refine your methodology, stress-test your argument, and get structured direction.',
-    accent: 'text-violet-400',
-    bg: 'bg-violet-900/20 border-violet-700/30',
+    accent: 'text-[#D27864]',
+    bg: 'bg-[#D27864]/10 border-[#D27864]/25',
   },
 ]
 
@@ -49,29 +49,29 @@ const steps = [
     step: '01',
     title: 'Upload or import',
     desc: 'Drop a PDF or DOCX, or paste an arXiv URL, DOI, or any direct paper link. Up to 25 MB.',
-    color: 'text-violet-400',
-    bg: 'bg-violet-900/30 border-violet-700/40',
+    color: 'text-[#1B4332]',
+    bg: 'bg-[#1B4332]/10 border-[#1B4332]/20',
   },
   {
     step: '02',
     title: 'AI processes it',
     desc: 'Sections are detected automatically. Each one gets an individual AI summary — methods, results, discussion, and more.',
-    color: 'text-cyan-400',
-    bg: 'bg-cyan-900/20 border-cyan-700/30',
+    color: 'text-[#9A7324]',
+    bg: 'bg-[#9A7324]/10 border-[#9A7324]/20',
   },
   {
     step: '03',
     title: 'Chat with your research',
     desc: 'Ask questions, find research gaps, or get mentored — all backed by the papers you\'ve uploaded.',
-    color: 'text-violet-400',
-    bg: 'bg-violet-900/30 border-violet-700/40',
+    color: 'text-[#B24A3A]',
+    bg: 'bg-[#B24A3A]/10 border-[#B24A3A]/20',
   },
   {
     step: '04',
     title: 'Cite and write',
     desc: 'Generate a formatted citation in APA, MLA, Chicago, Harvard, IEEE, or Vancouver — one click, ready to paste.',
-    color: 'text-cyan-400',
-    bg: 'bg-cyan-900/20 border-cyan-700/30',
+    color: 'text-[#965A28]',
+    bg: 'bg-[#965A28]/10 border-[#965A28]/20',
   },
 ]
 
@@ -87,7 +87,7 @@ const GRAPH_NODES: Record<string, { cx: number; cy: number; w: number; h: number
   e5: { cx: 322, cy: 412, w: 120, h: 36, type: 'external', label: 'Word2Vec' },
 }
 
-const EDGE_COLOR = { reference: '#818cf8', citation: '#34d399', recommendation: '#475569' } as const
+const EDGE_COLOR = { reference: '#5AA07D', citation: '#C8A24A', recommendation: '#6A6051' } as const
 
 const GRAPH_EDGES: { from: keyof typeof GRAPH_NODES; to: keyof typeof GRAPH_NODES; rel: keyof typeof EDGE_COLOR }[] = [
   { from: 'u1', to: 'e1', rel: 'reference' },
@@ -143,7 +143,7 @@ function CitationGraphPreview() {
             {/* pulse behind the primary uploaded node */}
             <motion.circle
               cx={GRAPH_NODES.u1.cx} cy={GRAPH_NODES.u1.cy}
-              fill="#8b5cf6"
+              fill="#5AA07D"
               initial={{ r: 30, opacity: 0.35 }}
               animate={{ r: [30, 64, 30], opacity: [0.3, 0, 0.3] }}
               transition={{ duration: 3.5, repeat: Infinity, ease: 'easeOut' }}
@@ -161,21 +161,21 @@ function CitationGraphPreview() {
                   <rect
                     x={n.cx - n.w / 2} y={n.cy - n.h / 2} width={n.w} height={n.h}
                     rx={isUploaded ? 11 : 8}
-                    fill={isUploaded ? '#0f172a' : 'rgba(30,41,59,0.85)'}
-                    stroke={isUploaded ? '#8b5cf6' : '#475569'}
+                    fill={isUploaded ? '#14120E' : 'rgba(33,30,23,0.85)'}
+                    stroke={isUploaded ? '#5AA07D' : '#4C463A'}
                     strokeWidth={isUploaded ? 2 : 1}
                   />
                   <text
                     x={n.cx} y={isUploaded && n.sub ? n.cy - 3 : n.cy + 4}
                     textAnchor="middle"
-                    fill={isUploaded ? '#fff' : '#cbd5e1'}
+                    fill={isUploaded ? '#fff' : '#C9BCA6'}
                     fontSize={isUploaded ? 13 : 11}
                     fontWeight={isUploaded ? 600 : 500}
                   >
                     {n.label}
                   </text>
                   {isUploaded && n.sub && (
-                    <text x={n.cx} y={n.cy + 13} textAnchor="middle" fill="#a78bfa" fontSize={9.5}>
+                    <text x={n.cx} y={n.cy + 13} textAnchor="middle" fill="#C9BCA6" fontSize={9.5}>
                       {n.sub}
                     </text>
                   )}
@@ -186,8 +186,8 @@ function CitationGraphPreview() {
 
           {/* legend */}
           <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 text-[10px] text-slate-400 backdrop-blur">
-            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#818cf8]" />References</span>
-            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#34d399]" />Citations</span>
+            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#5AA07D]" />References</span>
+            <span className="flex items-center gap-1.5"><span className="h-px w-4 bg-[#C8A24A]" />Citations</span>
             <span className="flex items-center gap-1.5"><span className="h-px w-4 border-t border-dashed border-[#475569]" />Related</span>
           </div>
         </div>
@@ -215,7 +215,7 @@ export default function Landing() {
             </Link>
             <Link
               to="/register"
-              className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-900/40 transition hover:bg-violet-500"
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-fg shadow-warm transition hover:bg-primary-hover"
             >
               Get started free
             </Link>
@@ -226,31 +226,22 @@ export default function Landing() {
       {/* ── Hero ── */}
       <section className="relative isolate overflow-hidden px-4 pb-24 pt-28 sm:px-6 lg:px-8">
         <motion.div
-          className="pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-[120px]"
+          className="pointer-events-none absolute -top-32 left-1/2 h-[500px] w-[500px] -translate-x-1/2 rounded-full bg-pine-700/20 blur-[120px]"
           animate={{ scale: [1, 1.12, 1], opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
           aria-hidden
         />
         <motion.div
-          className="pointer-events-none absolute right-0 top-0 h-[350px] w-[350px] translate-x-1/3 rounded-full bg-cyan-500/10 blur-[100px]"
+          className="pointer-events-none absolute right-0 top-0 h-[350px] w-[350px] translate-x-1/3 rounded-full bg-gold-500/10 blur-[100px]"
           animate={{ scale: [1, 1.2, 1], opacity: [0.6, 1, 0.6] }}
           transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut', delay: 1.5 }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.025]"
-          style={{
-            backgroundImage:
-              'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
-            backgroundSize: '64px 64px',
-          }}
           aria-hidden
         />
 
         <div className="relative mx-auto max-w-3xl text-center">
           <motion.div
             custom={0} variants={fadeUp} initial="hidden" animate="show"
-            className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-300"
+            className="mb-6 inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium text-accent"
           >
             <Zap size={12} />
             AI Research Intelligence Platform
@@ -280,7 +271,7 @@ export default function Landing() {
           >
             <Link
               to="/register"
-              className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-violet-900/50 transition hover:bg-violet-500 hover:shadow-violet-800/60"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-semibold text-primary-fg shadow-warm-lg transition hover:bg-primary-hover"
             >
               Start for free
               <ArrowRight size={16} />
@@ -303,14 +294,14 @@ export default function Landing() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.5 }}
-        className="border-y border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 py-10"
+        className="border-y border-stone-800 bg-stone-950 py-10"
       >
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
             {stats.map((s) => (
               <div key={s.label} className="text-center">
-                <dt className="text-xs font-medium uppercase tracking-widest text-slate-500">{s.label}</dt>
-                <dd className="mt-1 font-display text-2xl font-bold text-slate-900 dark:text-white">{s.value}</dd>
+                <dt className="font-mono text-xs font-medium uppercase tracking-widest text-stone-400">{s.label}</dt>
+                <dd className="mt-1 font-display text-2xl font-semibold text-white">{s.value}</dd>
               </div>
             ))}
           </dl>
@@ -318,23 +309,18 @@ export default function Landing() {
       </motion.section>
 
       {/* ── How it works ── */}
-      <section id="how-it-works" className="py-24 px-4 sm:px-6 lg:px-8">
+      <section id="how-it-works" className="bg-stone-50 py-24 px-4 text-stone-900 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-5xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="mb-14 text-center"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-cyan-400">How it works</p>
-            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">From paper to insight in four steps</h2>
+            <p className="mb-3 font-mono text-xs font-medium uppercase tracking-widest text-[#9A7324]">How it works</p>
+            <h2 className="font-display text-3xl font-semibold sm:text-4xl">From paper to insight in four steps</h2>
           </motion.div>
 
-          <div className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {/* connector lines (desktop) */}
-            <div className="absolute left-1/4 right-3/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
-            <div className="absolute left-2/4 right-2/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
-            <div className="absolute left-3/4 right-1/4 top-7 hidden h-px translate-x-full bg-border lg:block" aria-hidden />
-
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((item, i) => (
               <motion.div
                 key={item.step}
@@ -345,8 +331,8 @@ export default function Landing() {
                 <div className={`mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border ${item.bg}`}>
                   <span className={`font-display text-lg font-bold ${item.color}`}>{item.step}</span>
                 </div>
-                <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">{item.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">{item.desc}</p>
+                <h3 className="mb-2 font-display text-base font-semibold text-stone-900">{item.title}</h3>
+                <p className="text-sm leading-relaxed text-stone-600">{item.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -354,18 +340,18 @@ export default function Landing() {
       </section>
 
       {/* ── Research Chat Feature Spotlight ── */}
-      <section id="features" className="py-8 px-4 sm:px-6 lg:px-8">
+      <section id="features" className="bg-stone-950 py-24 px-4 text-stone-100 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="mb-14 text-center"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Research Chat</p>
-            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">
+            <p className="mb-3 font-mono text-xs font-medium uppercase tracking-widest text-[#C8A24A]">Research Chat</p>
+            <h2 className="font-display text-3xl font-semibold text-white sm:text-4xl">
               Your library. Your AI. Three ways to go deeper.
             </h2>
-            <p className="mx-auto mt-4 max-w-2xl text-slate-500 dark:text-slate-400">
+            <p className="mx-auto mt-4 max-w-2xl text-stone-400">
               Most tools summarise. Quillara lets you have a conversation with your research — and think alongside it.
             </p>
           </motion.div>
@@ -376,13 +362,13 @@ export default function Landing() {
                 key={m.title}
                 custom={i} variants={fadeUp} initial="hidden"
                 whileInView="show" viewport={{ once: true }}
-                className={`group rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-1 ${m.bg}`}
+                className={`group rounded-2xl border p-8 transition-all duration-300 hover:-translate-y-0.5 ${m.bg}`}
               >
-                <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100/60 dark:bg-slate-900/60 ${m.accent}`}>
+                <div className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white/5 ${m.accent}`}>
                   <m.icon size={22} />
                 </div>
-                <h3 className="mb-3 font-display text-lg font-semibold text-slate-900 dark:text-white">{m.title}</h3>
-                <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">{m.desc}</p>
+                <h3 className="mb-3 font-display text-lg font-semibold text-white">{m.title}</h3>
+                <p className="text-sm leading-relaxed text-stone-400">{m.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -390,15 +376,15 @@ export default function Landing() {
       </section>
 
       {/* ── Feature Bento Grid ── */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      <section className="bg-stone-50 py-24 px-4 text-stone-900 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="mb-14 text-center"
           >
-            <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-violet-400">Everything you need</p>
-            <h2 className="font-display text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">Built for serious researchers</h2>
+            <p className="mb-3 font-mono text-xs font-medium uppercase tracking-widest text-[#9A7324]">Everything you need</p>
+            <h2 className="font-display text-3xl font-semibold sm:text-4xl">Built for serious researchers</h2>
           </motion.div>
 
           <div className="grid gap-4 lg:grid-cols-3">
@@ -406,20 +392,23 @@ export default function Landing() {
             {/* Wide card — Smart Import */}
             <motion.div
               custom={0} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl lg:col-span-2"
+              className="group relative rounded-2xl border border-stone-200 bg-white p-8 shadow-warm-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-warm lg:col-span-2"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
-                <Globe size={22} />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#1B4332]/10 text-[#1B4332]">
+                  <Globe size={22} />
+                </div>
+                <span className="font-mono text-xs tracking-widest text-stone-400">01</span>
               </div>
-              <h3 className="mb-2 font-display text-lg font-semibold text-slate-900 dark:text-white">Import from anywhere</h3>
-              <p className="max-w-md text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2 font-display text-lg font-semibold">Import from anywhere</h3>
+              <p className="max-w-md text-sm leading-relaxed text-stone-600">
                 No PDF? No problem. Paste an arXiv abstract URL, a DOI, or any direct paper link —
                 Quillara fetches the PDF, processes it, and adds it to your library automatically.
                 Spend time reading, not downloading.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {['arXiv', 'DOI', 'Direct PDF URL', 'DOCX', 'TXT'].map((tag) => (
-                  <span key={tag} className="rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-3 py-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  <span key={tag} className="rounded-full border border-stone-200 bg-stone-50 px-3 py-1 text-xs font-medium text-stone-600">
                     {tag}
                   </span>
                 ))}
@@ -429,13 +418,16 @@ export default function Landing() {
             {/* Narrow card — Section Summaries */}
             <motion.div
               custom={1} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-stone-200 bg-white p-8 shadow-warm-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-warm"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-violet-400">
-                <Sparkles size={22} />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#9A7324]/10 text-[#9A7324]">
+                  <Sparkles size={22} />
+                </div>
+                <span className="font-mono text-xs tracking-widest text-stone-400">02</span>
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Per-section AI summaries</h3>
-              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold">Per-section AI summaries</h3>
+              <p className="text-sm leading-relaxed text-stone-600">
                 Every section summarised individually — introduction, methods, results, discussion.
                 Grasp the contribution of any paper without reading cover to cover.
               </p>
@@ -444,13 +436,16 @@ export default function Landing() {
             {/* Row 2: 3 equal cards */}
             <motion.div
               custom={2} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-stone-200 bg-white p-8 shadow-warm-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-warm"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
-                <Quote size={22} />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#B24A3A]/10 text-[#B24A3A]">
+                  <Quote size={22} />
+                </div>
+                <span className="font-mono text-xs tracking-widest text-stone-400">03</span>
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Instant citations</h3>
-              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold">Instant citations</h3>
+              <p className="text-sm leading-relaxed text-stone-600">
                 One click. Six styles. APA 7th, MLA 9th, Chicago 17th, Harvard, IEEE, or Vancouver —
                 metadata extracted automatically, ready to paste.
               </p>
@@ -458,13 +453,16 @@ export default function Landing() {
 
             <motion.div
               custom={3} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-violet-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-stone-200 bg-white p-8 shadow-warm-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-warm"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-violet-400">
-                <BookOpen size={22} />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#965A28]/10 text-[#965A28]">
+                  <BookOpen size={22} />
+                </div>
+                <span className="font-mono text-xs tracking-widest text-stone-400">04</span>
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Chapter navigation</h3>
-              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold">Chapter navigation</h3>
+              <p className="text-sm leading-relaxed text-stone-600">
                 Step through sections one by one with prev / next controls. Each section labelled with
                 its original heading so you never lose your place.
               </p>
@@ -472,13 +470,16 @@ export default function Landing() {
 
             <motion.div
               custom={4} variants={fadeUp} initial="hidden" whileInView="show" viewport={{ once: true }}
-              className="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-8 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:border-cyan-500/40 hover:shadow-cyan-500/10 hover:shadow-2xl"
+              className="group relative rounded-2xl border border-stone-200 bg-white p-8 shadow-warm-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-warm"
             >
-              <div className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-slate-200 dark:bg-slate-800 text-cyan-400">
-                <Upload size={22} />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#62682E]/10 text-[#62682E]">
+                  <Upload size={22} />
+                </div>
+                <span className="font-mono text-xs tracking-widest text-stone-400">05</span>
               </div>
-              <h3 className="mb-2 font-display text-base font-semibold text-slate-900 dark:text-white">Tiered paper library</h3>
-              <p className="text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              <h3 className="mb-2 font-display text-base font-semibold">Tiered paper library</h3>
+              <p className="text-sm leading-relaxed text-stone-600">
                 Build a personal research library. Free tier holds 5 papers; premium expands to 50.
                 Deduplication prevents re-processing the same paper twice.
               </p>
@@ -495,10 +496,10 @@ export default function Landing() {
       >
         <div className="relative px-8 py-16 text-center sm:px-12">
           <motion.div
-            className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl"
+            className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-gold-500/20 blur-3xl"
             aria-hidden
           />
-          <FileText size={36} className="mx-auto mb-4 text-violet-300" />
+          <FileText size={36} className="mx-auto mb-4 text-gold-300" />
           <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
             Stop skimming. Start understanding.
           </h2>
