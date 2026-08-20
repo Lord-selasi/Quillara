@@ -226,8 +226,8 @@ function validateFile(file: File): string | null {
 function StatusBadge({ status }: { status: DocumentStatus }) {
   if (status === 'ready')
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-900/40 border border-emerald-700/40 px-2 py-0.5 text-xs font-medium text-emerald-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+      <span className="inline-flex items-center gap-1 rounded-full bg-success/15 border border-success/30 px-2 py-0.5 text-xs font-medium text-success">
+        <span className="h-1.5 w-1.5 rounded-full bg-success" />
         Ready
       </span>
     )
@@ -429,7 +429,7 @@ function CitationTab({ doc }: { doc: Document }) {
             value={meta.author}
             onChange={update('author')}
             onBlur={handleBlur}
-            placeholder="e.g. Smith, Jane and Doe, John"
+            placeholder="e.g. Surname, First and Surname, First"
             className={inputCls}
           />
         </div>
@@ -525,9 +525,9 @@ const RELATION_LABELS: Record<RelatedPaper['relation'], string> = {
 }
 
 const RELATION_COLORS: Record<RelatedPaper['relation'], string> = {
-  reference: 'bg-sky-900/40 border-sky-700/40 text-sky-400',
-  citation: 'bg-emerald-900/40 border-emerald-700/40 text-emerald-400',
-  recommendation: 'bg-violet-900/40 border-violet-700/40 text-violet-400',
+  reference: 'bg-cat-pine/10 border-cat-pine/30 text-cat-pine',
+  citation: 'bg-cat-gold/10 border-cat-gold/30 text-cat-gold',
+  recommendation: 'bg-stone-500/10 border-stone-500/40 text-stone-500',
 }
 
 function PaperCard({ paper, onImport, importing }: {
@@ -547,7 +547,7 @@ function PaperCard({ paper, onImport, importing }: {
           {RELATION_LABELS[paper.relation]}
         </span>
         {paper.open_access_url && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-700/40 bg-emerald-900/30 px-2 py-0.5 text-xs font-medium text-emerald-400">
+          <span className="inline-flex items-center gap-1 rounded-full border border-success/30 bg-success/15 px-2 py-0.5 text-xs font-medium text-success">
             <BookOpen size={10} />
             Open access
           </span>
@@ -904,7 +904,7 @@ function UrlImportPanel({
     return (
       <div className="space-y-2">
         {!isPro && urlTrialLeft > 0 && (
-          <p className="rounded-lg border border-emerald-800/40 bg-emerald-950/20 px-3 py-2 text-center text-xs text-emerald-400">
+          <p className="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-center text-xs text-success">
             {urlTrialLeft} free import remaining — try it before you upgrade
           </p>
         )}

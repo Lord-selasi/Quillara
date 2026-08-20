@@ -23,9 +23,9 @@ import type { GraphNode, GraphEdge } from '@/hooks/useCitationGraph'
 // ---------------------------------------------------------------------------
 
 const EDGE_COLORS: Record<string, string> = {
-  reference: '#818cf8',
-  citation: '#34d399',
-  recommendation: '#475569',
+  reference: '#5AA07D',
+  citation: '#C8A24A',
+  recommendation: '#6A6051',
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +95,7 @@ const nodeTypes = { uploaded: UploadedNode, external: ExternalNode }
 
 function CitationEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps) {
   const relation = (data as unknown as GraphEdge)?.relation ?? 'reference'
-  const color = EDGE_COLORS[relation] ?? '#475569'
+  const color = EDGE_COLORS[relation] ?? '#6A6051'
   const [edgePath] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition })
 
   return (
@@ -164,7 +164,7 @@ function DetailsPanel({ node, onClose }: { node: GraphNode; onClose: () => void 
             href={node.openAccessUrl as string}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-lg border border-emerald-800 bg-emerald-950/40 px-3 py-2 text-[11px] font-medium text-emerald-400 hover:bg-emerald-950/70 transition"
+            className="flex items-center gap-2 rounded-lg border border-success/40 bg-success/10 px-3 py-2 text-[11px] font-medium text-success hover:bg-success/20 transition"
           >
             <BookOpen className="h-3.5 w-3.5" />
             Read full paper
@@ -204,11 +204,11 @@ function Legend() {
           <span className="text-slate-400">External paper</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-px w-6 bg-indigo-400" />
+          <div className="h-px w-6 bg-[#5AA07D]" />
           <span className="text-slate-400">References</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="h-px w-6 bg-emerald-400" />
+          <div className="h-px w-6 bg-[#C8A24A]" />
           <span className="text-slate-400">Cites your paper</span>
         </div>
         <div className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export default function CitationGraphPage() {
           type: MarkerType.ArrowClosed,
           width: 10,
           height: 10,
-          color: EDGE_COLORS[e.relation] ?? '#475569',
+          color: EDGE_COLORS[e.relation] ?? '#6A6051',
         },
         animated: e.relation === 'citation',
         style: connectedIds && !(connectedIds.has(e.source) && connectedIds.has(e.target))

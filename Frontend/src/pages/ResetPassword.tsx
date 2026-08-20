@@ -72,7 +72,7 @@ export default function ResetPassword() {
                   label="New password"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="••••••••"
+                  hint="Min 8 characters, at least one letter and one number"
                   error={errors.new_password?.message}
                   {...register('new_password')}
                 />
@@ -80,7 +80,6 @@ export default function ResetPassword() {
                   label="Confirm new password"
                   type="password"
                   autoComplete="new-password"
-                  placeholder="••••••••"
                   error={errors.confirm_password?.message}
                   {...register('confirm_password')}
                 />

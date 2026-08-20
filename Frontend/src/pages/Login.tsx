@@ -69,7 +69,6 @@ export default function Login() {
             <Input
               label="Email or username"
               autoComplete="username"
-              placeholder="you@example.com"
               error={errors.username?.message}
               {...register('username')}
             />
@@ -77,7 +76,6 @@ export default function Login() {
               label="Password"
               type="password"
               autoComplete="current-password"
-              placeholder="••••••••"
               error={errors.password?.message}
               {...register('password')}
             />

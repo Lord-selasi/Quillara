@@ -5,7 +5,7 @@ interface AlertProps {
 
 const styles = {
   error: 'bg-red-950/60 border-red-800/70 text-red-300',
-  success: 'bg-emerald-950/60 border-emerald-800/70 text-emerald-300',
+  success: 'bg-success/10 border-success/40 text-success',
   info: 'bg-violet-950/60 border-violet-800/70 text-violet-300',
 }
 

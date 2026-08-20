@@ -82,7 +82,6 @@ export default function Settings() {
             label="Current password"
             type="password"
             autoComplete="current-password"
-            placeholder="••••••••"
             error={errors.old_password?.message}
             {...register('old_password')}
           />
@@ -90,7 +89,7 @@ export default function Settings() {
             label="New password"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
+            hint="Min 8 characters, at least one letter and one number"
             error={errors.new_password?.message}
             {...register('new_password')}
           />
@@ -98,7 +97,6 @@ export default function Settings() {
             label="Confirm new password"
             type="password"
             autoComplete="new-password"
-            placeholder="••••••••"
             error={errors.confirm_password?.message}
             {...register('confirm_password')}
           />
