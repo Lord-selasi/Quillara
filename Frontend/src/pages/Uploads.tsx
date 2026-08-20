@@ -429,7 +429,7 @@ function CitationTab({ doc }: { doc: Document }) {
             value={meta.author}
             onChange={update('author')}
             onBlur={handleBlur}
-            placeholder="e.g. Smith, Jane and Doe, John"
+            placeholder="e.g. Surname, First and Surname, First"
             className={inputCls}
           />
         </div>

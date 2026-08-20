@@ -79,14 +79,12 @@ export default function Register() {
               label="Email"
               type="email"
               autoComplete="email"
-              placeholder="you@example.com"
               error={errors.email?.message}
               {...register('email')}
             />
             <Input
               label="Username"
               autoComplete="username"
-              placeholder="johndoe"
               error={errors.username?.message}
               {...register('username')}
             />
@@ -95,17 +93,15 @@ export default function Register() {
                 label="Password"
                 type="password"
                 autoComplete="new-password"
-                placeholder="••••••••"
+                hint="Min 8 characters, at least one letter and one number"
                 error={errors.password?.message}
                 {...register('password')}
               />
-              <p className="mt-1 text-xs text-slate-500">Min 8 characters, at least one letter and one number</p>
             </div>
             <Input
               label="Confirm password"
               type="password"
               autoComplete="new-password"
-              placeholder="••••••••"
               error={errors.confirmPassword?.message}
               {...register('confirmPassword')}
             />
