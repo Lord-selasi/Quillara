@@ -38,19 +38,19 @@ const MODE_META: Record<ChatMode, { label: string; icon: React.ComponentType<{ c
     label: 'Chat',
     icon: MessageSquare,
     description: 'Ask questions answered by your papers',
-    color: 'text-violet-400 bg-violet-950/60 border-violet-800/60',
+    color: 'text-cat-pine bg-cat-pine/10 border-cat-pine/30',
   },
   gap_analysis: {
     label: 'Gap Analysis',
     icon: Search,
     description: 'Find research gaps across selected papers',
-    color: 'text-amber-400 bg-amber-950/60 border-amber-800/60',
+    color: 'text-cat-gold bg-cat-gold/10 border-cat-gold/30',
   },
   research: {
     label: 'Research Mentor',
     icon: Microscope,
     description: 'Guided support through your research journey',
-    color: 'text-emerald-400 bg-emerald-950/60 border-emerald-800/60',
+    color: 'text-cat-clay bg-cat-clay/10 border-cat-clay/30',
   },
 }
 
@@ -255,7 +255,7 @@ function NewSessionModal({ onClose, onCreated }: NewSessionModalProps) {
                       <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 py-0.5 text-[9px] font-semibold border ${
                         trialExhausted
                           ? 'bg-violet-900/60 border-violet-700/40 text-violet-400'
-                          : 'bg-emerald-900/60 border-emerald-700/40 text-emerald-400'
+                          : 'bg-success/15 border-success/30 text-success'
                       }`}>
                         {trialExhausted ? 'Pro' : `${trialLeft} left`}
                       </span>
@@ -675,7 +675,7 @@ export default function Chat() {
             )}
 
             {/* AI disclaimer */}
-            <div className="border-b border-slate-200 dark:border-slate-800 bg-amber-50/60 dark:bg-amber-950/20 px-4 py-2 text-[11px] text-amber-700 dark:text-amber-500/80">
+            <div className="border-b border-slate-200 dark:border-slate-800 bg-warning/10 px-4 py-2 text-[11px] text-warning">
               AI responses may contain errors or hallucinations. Always verify claims against the original source material before academic use.
             </div>
 
@@ -708,7 +708,7 @@ export default function Chat() {
 
             {/* Message limit banners */}
             {nearLimit && (
-              <div className="mx-4 mb-1 rounded-lg border border-amber-800/40 bg-amber-950/30 px-4 py-2 text-xs text-amber-400">
+              <div className="mx-4 mb-1 rounded-lg border border-warning/30 bg-warning/15 px-4 py-2 text-xs text-warning">
                 This session is approaching the {MSG_LIMIT}-message limit ({sessionMsgCount}/{MSG_LIMIT}). Consider starting a new chat soon.
               </div>
             )}

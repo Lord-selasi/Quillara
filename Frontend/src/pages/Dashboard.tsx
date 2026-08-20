@@ -8,7 +8,7 @@ import type { Document } from '@/types/document'
 
 function StatusDot({ status }: { status: Document['status'] }) {
   if (status === 'ready')
-    return <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+    return <span className="inline-block h-1.5 w-1.5 rounded-full bg-success" />
   if (status === 'failed')
     return <span className="inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
   return (
@@ -65,9 +65,9 @@ export default function Dashboard() {
     {
       label: 'Ready',
       value: ready,
-      color: 'text-emerald-400',
-      iconBg: 'bg-emerald-900/30 border-emerald-700/30',
-      icon: <CheckCircle2 size={18} className="text-emerald-400" />,
+      color: 'text-success',
+      iconBg: 'bg-success/15 border-success/30',
+      icon: <CheckCircle2 size={18} className="text-success" />,
     },
     {
       label: 'Processing',

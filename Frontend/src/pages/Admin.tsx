@@ -14,7 +14,7 @@ function formatUptime(seconds: number): string {
 function statusBadge(code: number): string {
   if (code >= 500) return 'bg-red-900/30 text-red-400 border border-red-800/50'
   if (code >= 400) return 'bg-yellow-900/30 text-yellow-400 border border-yellow-800/50'
-  return 'bg-emerald-900/30 text-emerald-400 border border-emerald-800/50'
+  return 'bg-success/15 text-success border border-success/40'
 }
 
 interface StatCardProps {
