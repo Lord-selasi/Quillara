@@ -38,6 +38,15 @@ class User(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # 6-digit verification code (SHA-256 hashed at rest, like reset tokens)
+    email_verification_code: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    email_verification_code_expires_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    email_verification_code_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+
     reset_token: Mapped[Optional[str]] = mapped_column(String(255), nullable=True, index=True)
     reset_token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True

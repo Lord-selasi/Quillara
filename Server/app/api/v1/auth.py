@@ -11,21 +11,43 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.schemas.user import UserCreate, UserResponse, ChangePassword, ForgotPassword, ResetPassword, ResendVerification
+from app.schemas.user import UserCreate, UserResponse, ChangePassword, ForgotPassword, ResetPassword, ResendVerification, VerifyCode
 from app.core.security import (
     get_password_hash,
     verify_password,
     create_access_token,
     get_current_user,
     revoke_token_from_request,
+    generate_verification_code,
+    hash_verification_code,
 )
-from app.core.rate_limiter import login_rate_limit, register_rate_limit, forgot_rate_limit
+from app.core.rate_limiter import login_rate_limit, register_rate_limit, forgot_rate_limit, verify_code_rate_limit
 from app.config import settings
 
 router = APIRouter()
 
 # Minimum response time for forgot-password to prevent email enumeration via timing.
 _FORGOT_PASSWORD_MIN_LATENCY = 0.25
+
+
+def _issue_auth_cookies(response: Response, user: User) -> None:
+    """Set the access_token (HttpOnly) + csrf_token cookies for an authenticated session."""
+    access_token = create_access_token(
+        data={"sub": str(user.id), "username": user.username},
+        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+        token_version=user.token_version,
+    )
+    cookie_max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    response.set_cookie(
+        key="access_token", value=access_token, httponly=True,
+        secure=settings.COOKIE_SECURE, samesite="lax", path="/",
+        max_age=cookie_max_age, domain=settings.COOKIE_DOMAIN,
+    )
+    response.set_cookie(
+        key="csrf_token", value=secrets.token_urlsafe(32), httponly=False,
+        secure=settings.COOKIE_SECURE, samesite="lax", path="/",
+        max_age=cookie_max_age, domain=settings.COOKIE_DOMAIN,
+    )
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED,
@@ -38,14 +60,20 @@ async def register(request: Request, user_data: UserCreate, db: Session = Depend
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Account already exists")
 
     verification_token = secrets.token_urlsafe(32)
+    code = generate_verification_code()
+    now = datetime.now(timezone.utc)
     new_user = User(
         email=user_data.email,
         username=user_data.username,
         hashed_password=get_password_hash(user_data.password),
         email_verified=False,
         email_verification_token=verification_token,
-        email_verification_token_expires_at=datetime.now(timezone.utc) + timedelta(
+        email_verification_token_expires_at=now + timedelta(
             minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES
+        ),
+        email_verification_code=hash_verification_code(code),
+        email_verification_code_expires_at=now + timedelta(
+            minutes=settings.EMAIL_VERIFICATION_CODE_EXPIRE_MINUTES
         ),
     )
     db.add(new_user)
@@ -63,6 +91,7 @@ async def register(request: Request, user_data: UserCreate, db: Session = Depend
         new_user.email,
         new_user.username,
         verification_url,
+        code,
     )
 
     return new_user
@@ -111,35 +140,7 @@ async def login(
             detail="email_not_verified",
         )
 
-    access_token = create_access_token(
-        data={"sub": str(user.id), "username": user.username},
-        expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-        token_version=user.token_version,
-    )
-
-    cookie_max_age = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
-    response.set_cookie(
-        key="access_token",
-        value=access_token,
-        httponly=True,
-        secure=settings.COOKIE_SECURE,
-        samesite="lax",
-        path="/",
-        max_age=cookie_max_age,
-        domain=settings.COOKIE_DOMAIN,
-    )
-    # csrf_token is intentionally JS-readable (not httpOnly) so the frontend
-    # can read it and send it back as X-CSRF-Token on mutating requests.
-    response.set_cookie(
-        key="csrf_token",
-        value=secrets.token_urlsafe(32),
-        httponly=False,
-        secure=settings.COOKIE_SECURE,
-        samesite="lax",
-        path="/",
-        max_age=cookie_max_age,
-        domain=settings.COOKIE_DOMAIN,
-    )
+    _issue_auth_cookies(response, user)
     return {"message": "Login successful"}
 
 
@@ -270,6 +271,49 @@ async def verify_email(token: str, db: Session = Depends(get_db)):
     return {"message": "Email verified successfully. You can now log in."}
 
 
+@router.post("/verify-code")
+async def verify_code(
+    data: VerifyCode,
+    response: Response,
+    db: Session = Depends(get_db),
+    _: None = Depends(verify_code_rate_limit),
+):
+    """Verify a 6-digit code and log the user in on success."""
+    invalid = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired code.")
+    user = db.query(User).filter(User.email == data.email).first()
+    if not user or not user.is_active or user.email_verified or not user.email_verification_code:
+        raise invalid
+
+    expires_at = user.email_verification_code_expires_at
+    if expires_at and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not expires_at or datetime.now(timezone.utc) > expires_at:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Code expired. Request a new one.")
+
+    if user.email_verification_code_attempts >= settings.EMAIL_VERIFICATION_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Request a new code.",
+        )
+
+    if not secrets.compare_digest(hash_verification_code(data.code), user.email_verification_code):
+        user.email_verification_code_attempts += 1
+        db.commit()
+        raise invalid
+
+    # Success — verify, clear code + link, and log in
+    user.email_verified = True
+    user.email_verification_code = None
+    user.email_verification_code_expires_at = None
+    user.email_verification_code_attempts = 0
+    user.email_verification_token = None
+    user.email_verification_token_expires_at = None
+    db.commit()
+
+    _issue_auth_cookies(response, user)
+    return {"message": "Email verified."}
+
+
 @router.post("/resend-verification", status_code=status.HTTP_202_ACCEPTED,
              dependencies=[Depends(forgot_rate_limit)])
 async def resend_verification(
@@ -297,7 +341,15 @@ async def resend_verification(
             user.email_verification_token_expires_at = now + timedelta(
                 minutes=settings.EMAIL_VERIFICATION_EXPIRE_MINUTES
             )
-            db.commit()
+
+        # Always issue a fresh 6-digit code and reset the attempt counter.
+        code = generate_verification_code()
+        user.email_verification_code = hash_verification_code(code)
+        user.email_verification_code_expires_at = now + timedelta(
+            minutes=settings.EMAIL_VERIFICATION_CODE_EXPIRE_MINUTES
+        )
+        user.email_verification_code_attempts = 0
+        db.commit()
 
         verification_url = f"{settings.FRONTEND_URL}/verify-email?token={verification_token}"
         arq_pool = request.app.state.arq_pool
@@ -306,6 +358,7 @@ async def resend_verification(
             user.email,
             user.username,
             verification_url,
+            code,
         )
 
     # Constant-time response to prevent email enumeration.

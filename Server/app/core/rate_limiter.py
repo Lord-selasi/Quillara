@@ -159,6 +159,12 @@ _forgot_limiter = SlidingWindowLogLimiter(
     namespace="forgot",
 )
 
+_verify_code_limiter = SlidingWindowLogLimiter(
+    max_requests=15,
+    window_seconds=600,
+    namespace="verify_code",
+)
+
 
 async def register_rate_limit(request: Request) -> None:
     redis = request.app.state.redis
@@ -180,6 +186,18 @@ async def forgot_rate_limit(request: Request) -> None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Too many requests. Try again in {retry_after} seconds.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+
+async def verify_code_rate_limit(request: Request) -> None:
+    redis = request.app.state.redis
+    key = get_identifier(request)
+    allowed, retry_after = await _verify_code_limiter.check(key, redis)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many attempts. Try again in {retry_after} seconds.",
             headers={"Retry-After": str(retry_after)},
         )
 

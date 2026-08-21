@@ -69,39 +69,67 @@ def _email_template(title: str, preview: str, body: str) -> str:
 </html>"""
 
 
-def _verification_body(username: str, verification_url: str) -> str:
+def _verification_body(username: str, verification_url: str, code: str) -> str:
     return f"""
       <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.3px;">
         Verify your email
       </h1>
-      <p style="margin:0 0 24px;font-size:14px;color:#8888a0;line-height:1.6;">
-        Hi {username}, thanks for signing up. Confirm your email address to activate your account and start using Quillara.
+      <p style="margin:0 0 20px;font-size:14px;color:#8888a0;line-height:1.6;">
+        Hi {username}, thanks for signing up. Enter this code in Quillara to verify your email:
       </p>
 
-      <!-- CTA button -->
-      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+      <!-- Verification code -->
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:20px;">
+        <tr>
+          <td align="center" style="background:#12121c;border:1px solid #2a2a3a;border-radius:10px;padding:20px 12px;">
+            <div style="font-family:'Courier New',Courier,monospace;font-size:34px;font-weight:700;letter-spacing:10px;color:#ffffff;">{code}</div>
+          </td>
+        </tr>
+      </table>
+
+      <p style="margin:0 0 24px;font-size:13px;color:#6a6a80;line-height:1.6;">
+        This code expires in <strong style="color:#9090b0;">10 minutes</strong>.
+        If you didn't create an account, you can safely ignore this email.
+      </p>
+
+      <hr style="border:none;border-top:1px solid #2a2a3a;margin:24px 0;" />
+
+      <p style="margin:0 0 12px;font-size:12px;color:#6a6a80;line-height:1.6;">
+        Prefer a link? Verify with one click:
+      </p>
+      <table width="100%" cellpadding="0" cellspacing="0">
         <tr>
           <td>
             <a href="{verification_url}"
-               style="display:inline-block;padding:13px 28px;background:#5c5cf9;color:#ffffff;font-size:14px;font-weight:600;text-decoration:none;border-radius:8px;letter-spacing:0.1px;">
+               style="display:inline-block;padding:11px 24px;background:#5c5cf9;color:#ffffff;font-size:13px;font-weight:600;text-decoration:none;border-radius:8px;">
               Verify email address
             </a>
           </td>
         </tr>
       </table>
-
-      <p style="margin:0 0 16px;font-size:13px;color:#6a6a80;line-height:1.6;">
-        This link expires in <strong style="color:#9090b0;">24 hours</strong>.
-        If you didn't create an account, you can safely ignore this email — no account will be activated.
-      </p>
-
-      <hr style="border:none;border-top:1px solid #2a2a3a;margin:24px 0;" />
-
-      <p style="margin:0;font-size:12px;color:#4a4a5a;line-height:1.6;">
-        Or copy and paste this link into your browser:<br />
-        <a href="{verification_url}" style="color:#6d6dff;text-decoration:none;word-break:break-all;font-size:11px;">{verification_url}</a>
-      </p>
     """
+
+
+def _verification_text(username: str, verification_url: str, code: str) -> str:
+    return (
+        f"Verify your Quillara email\n\n"
+        f"Hi {username}, thanks for signing up.\n\n"
+        f"Your verification code is: {code}\n"
+        f"It expires in 10 minutes.\n\n"
+        f"Or verify with one click:\n{verification_url}\n\n"
+        f"If you didn't create an account, you can safely ignore this email.\n\n"
+        f"— Quillara"
+    )
+
+
+def _reset_text(username: str, reset_url: str, expires_minutes: int) -> str:
+    return (
+        f"Reset your Quillara password\n\n"
+        f"Hi {username}, we received a request to reset your Quillara password.\n\n"
+        f"Reset it here (expires in {expires_minutes} minutes):\n{reset_url}\n\n"
+        f"If you didn't request this, you can safely ignore this email — your password will not change.\n\n"
+        f"— Quillara"
+    )
 
 
 def _reset_body(username: str, reset_url: str, expires_minutes: int) -> str:
@@ -148,8 +176,8 @@ def _reset_body(username: str, reset_url: str, expires_minutes: int) -> str:
     """
 
 
-async def send_verification_email(ctx: dict, email: str, username: str, verification_url: str) -> None:
-    """ARQ task — sends an email verification link via Resend."""
+async def send_verification_email(ctx: dict, email: str, username: str, verification_url: str, code: str) -> None:
+    """ARQ task — sends the email verification code (+ link fallback) via Resend."""
     if not settings.RESEND_API_KEY:
         logger.warning("RESEND_API_KEY not set — verification email not sent for %s", email)
         return
@@ -157,15 +185,17 @@ async def send_verification_email(ctx: dict, email: str, username: str, verifica
     job_id: str = ctx.get("job_id", "")
     html = _email_template(
         title="Verify your Quillara email",
-        preview="Confirm your email to activate your Quillara account.",
-        body=_verification_body(username, verification_url),
+        preview=f"Your Quillara verification code is {code}.",
+        body=_verification_body(username, verification_url, code),
     )
 
     params: resend.Emails.SendParams = {
         "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>",
         "to": [email],
-        "subject": "Verify your email address — Quillara",
+        "reply_to": "support@quillara.org",
+        "subject": f"{code} is your Quillara verification code",
         "html": html,
+        "text": _verification_text(username, verification_url, code),
     }
     options: resend.Emails.SendOptions = {"idempotency_key": job_id} if job_id else {}
 
@@ -193,8 +223,10 @@ async def send_password_reset_email(ctx: dict, email: str, username: str, reset_
     params: resend.Emails.SendParams = {
         "from": f"{settings.EMAIL_FROM_NAME} <{settings.EMAIL_FROM}>",
         "to": [email],
+        "reply_to": "support@quillara.org",
         "subject": "Reset your Quillara password",
         "html": html,
+        "text": _reset_text(username, reset_url, settings.RESET_TOKEN_EXPIRE_MINUTES),
     }
     options: resend.Emails.SendOptions = {"idempotency_key": job_id} if job_id else {}
 
