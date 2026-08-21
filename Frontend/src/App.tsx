@@ -26,6 +26,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'))
 const VerifyEmail = lazy(() => import('@/pages/VerifyEmail'))
 const ResendVerification = lazy(() => import('@/pages/ResendVerification'))
+const VerifyCode = lazy(() => import('@/pages/VerifyCode'))
 
 function PageLoader() {
   return (
@@ -81,6 +82,7 @@ function AnimatedRoutes() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-code" element={<VerifyCode />} />
         <Route path="/resend-verification" element={<ResendVerification />} />
 
         {/* Protected */}

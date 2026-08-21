@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { authApi } from '@/api/auth'
 import { tokenStore } from '@/store/auth'
-import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload, ResendVerificationPayload } from '@/types/auth'
+import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload, ResendVerificationPayload, VerifyCodePayload } from '@/types/auth'
 
 export function useCurrentUser() {
   return useQuery({
@@ -39,7 +39,22 @@ export function useRegister() {
   return useMutation({
     mutationFn: (data: RegisterPayload) => authApi.register(data),
     onSuccess: (_data, variables) => {
-      navigate('/login', { state: { checkEmail: true, email: variables.email } })
+      navigate('/verify-code', { state: { email: variables.email } })
+    },
+  })
+}
+
+export function useVerifyCode() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  return useMutation({
+    // On success the server has set the auth cookies — treat as logged in.
+    mutationFn: (data: VerifyCodePayload) => authApi.verifyCode(data),
+    onSuccess: () => {
+      tokenStore.setAuthenticated(true)
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      navigate('/dashboard')
     },
   })
 }

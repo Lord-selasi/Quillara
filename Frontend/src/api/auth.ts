@@ -7,6 +7,7 @@ import type {
   ForgotPasswordPayload,
   ResetPasswordPayload,
   ResendVerificationPayload,
+  VerifyCodePayload,
 } from '@/types/auth'
 
 export const authApi = {
@@ -58,6 +59,12 @@ export const authApi = {
 
   async resendVerification(data: ResendVerificationPayload): Promise<{ message: string }> {
     const res = await api.post<{ message: string }>('/auth/resend-verification', data)
+    return res.data
+  },
+
+  async verifyCode(data: VerifyCodePayload): Promise<{ message: string }> {
+    // On success the server sets the auth cookies (logs the user in).
+    const res = await api.post<{ message: string }>('/auth/verify-code', data)
     return res.data
   },
 }

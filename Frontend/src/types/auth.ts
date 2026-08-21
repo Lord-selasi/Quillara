@@ -40,6 +40,11 @@ export interface ResendVerificationPayload {
   email: string
 }
 
+export interface VerifyCodePayload {
+  email: string
+  code: string
+}
+
 export interface ApiError {
   detail: string | { msg: string; type: string }[]
 }
