@@ -26,8 +26,15 @@ export function useLogin() {
       navigate('/dashboard')
     },
     onError: (error: Error, variables) => {
-      if (error instanceof AxiosError && error.response?.status === 403 && error.response?.data?.detail === 'email_not_verified') {
-        navigate('/resend-verification', { state: { email: variables.username } })
+      if (error instanceof AxiosError && error.response?.status === 403) {
+        const detail = error.response?.data?.detail
+        const reason = typeof detail === 'string' ? detail : detail?.reason
+        if (reason === 'email_not_verified') {
+          // Unverified — send a fresh code and go straight to code entry.
+          // The email comes from the server (login accepts email OR username).
+          const email = (typeof detail === 'object' && detail?.email) || variables.username
+          navigate('/verify-code', { state: { email, autoSend: true } })
+        }
       }
     },
   })

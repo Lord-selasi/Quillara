@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { useVerifyCode, useResendVerification } from '@/hooks/useAuth'
@@ -12,17 +12,28 @@ export default function VerifyCode() {
   const location = useLocation()
   const navigate = useNavigate()
   const email: string = location.state?.email ?? ''
+  // Arriving from a login attempt by an unverified user — no fresh code exists yet.
+  const autoSend: boolean = location.state?.autoSend ?? false
 
   const [code, setCode] = useState('')
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN)
 
   const verify = useVerifyCode()
   const resend = useResendVerification()
+  const autoSentRef = useRef(false)
 
   // No email in navigation state → they didn't arrive from signup; fall back.
   useEffect(() => {
     if (!email) navigate('/resend-verification', { replace: true })
   }, [email, navigate])
+
+  // From login (not signup): send a fresh code once on arrival.
+  useEffect(() => {
+    if (autoSend && email && !autoSentRef.current) {
+      autoSentRef.current = true
+      resend.mutate({ email })
+    }
+  }, [autoSend, email, resend])
 
   useEffect(() => {
     if (cooldown <= 0) return
