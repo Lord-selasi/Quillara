@@ -547,3 +547,15 @@ class TestVerifyCode:
         _set_verification_code(email, "123456")
         res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "abc123"})
         assert res.status_code == 422
+
+    def test_login_unverified_returns_email_for_code_flow(self, client):
+        data = unique_user()
+        assert client.post("/api/v1/auth/register", json=data).status_code == 201
+        res = client.post(
+            "/api/v1/auth/login",
+            data={"username": data["username"], "password": data["password"]},
+        )
+        assert res.status_code == 403
+        detail = res.json()["detail"]
+        assert detail["reason"] == "email_not_verified"
+        assert detail["email"] == data["email"]

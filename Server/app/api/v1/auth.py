@@ -135,9 +135,11 @@ async def login(
         )
 
     if not user.email_verified:
+        # Password already verified, so returning the user's own email is safe
+        # (not enumeration) and lets the client route straight to code entry.
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="email_not_verified",
+            detail={"reason": "email_not_verified", "email": user.email},
         )
 
     _issue_auth_cookies(response, user)
