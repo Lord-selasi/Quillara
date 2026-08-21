@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -31,6 +32,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
+
+
+def generate_verification_code() -> str:
+    """Cryptographically random 6-digit numeric code (zero-padded)."""
+    return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def hash_verification_code(code: str) -> str:
+    """SHA-256 of a verification code — stored at rest so a DB leak can't reuse it."""
+    return hashlib.sha256(code.encode()).hexdigest()
 
 
 def create_access_token(

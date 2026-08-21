@@ -1,6 +1,25 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from tests.conftest import unique_user, TestingSessionLocal
 from app.models.user import User
+from app.core.security import hash_verification_code
+
+
+def _set_verification_code(email: str, code: str, *, expires_in_min: int = 10, attempts: int = 0) -> None:
+    """Set a known verification code on a registered (unverified) user for testing."""
+    db = TestingSessionLocal()
+    try:
+        user = db.query(User).filter(User.email == email).first()
+        user.email_verified = False
+        user.email_verification_code = hash_verification_code(code)
+        user.email_verification_code_expires_at = (
+            datetime.now(timezone.utc) + timedelta(minutes=expires_in_min)
+        )
+        user.email_verification_code_attempts = attempts
+        db.commit()
+    finally:
+        db.close()
 
 
 class TestRegister:
@@ -476,3 +495,67 @@ class TestResetPassword:
             },
         )
         assert res.status_code == 422
+
+
+class TestVerifyCode:
+    def _register(self, client) -> str:
+        data = unique_user()
+        assert client.post("/api/v1/auth/register", json=data).status_code == 201
+        return data["email"]
+
+    def test_verify_code_success_logs_in(self, client):
+        email = self._register(client)
+        _set_verification_code(email, "123456")
+        res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "123456"})
+        assert res.status_code == 200
+        assert "access_token" in res.cookies
+        db = TestingSessionLocal()
+        try:
+            user = db.query(User).filter(User.email == email).first()
+            assert user.email_verified is True
+            assert user.email_verification_code is None
+        finally:
+            db.close()
+
+    def test_verify_code_wrong_code_increments_attempts(self, client):
+        email = self._register(client)
+        _set_verification_code(email, "123456")
+        res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "000000"})
+        assert res.status_code == 400
+        db = TestingSessionLocal()
+        try:
+            user = db.query(User).filter(User.email == email).first()
+            assert user.email_verification_code_attempts == 1
+            assert user.email_verified is False
+        finally:
+            db.close()
+
+    def test_verify_code_locks_after_max_attempts(self, client):
+        email = self._register(client)
+        _set_verification_code(email, "123456", attempts=5)
+        res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "123456"})
+        assert res.status_code == 429
+
+    def test_verify_code_expired(self, client):
+        email = self._register(client)
+        _set_verification_code(email, "123456", expires_in_min=-1)
+        res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "123456"})
+        assert res.status_code == 400
+
+    def test_verify_code_rejects_non_numeric(self, client):
+        email = self._register(client)
+        _set_verification_code(email, "123456")
+        res = client.post("/api/v1/auth/verify-code", json={"email": email, "code": "abc123"})
+        assert res.status_code == 422
+
+    def test_login_unverified_returns_email_for_code_flow(self, client):
+        data = unique_user()
+        assert client.post("/api/v1/auth/register", json=data).status_code == 201
+        res = client.post(
+            "/api/v1/auth/login",
+            data={"username": data["username"], "password": data["password"]},
+        )
+        assert res.status_code == 403
+        detail = res.json()["detail"]
+        assert detail["reason"] == "email_not_verified"
+        assert detail["email"] == data["email"]

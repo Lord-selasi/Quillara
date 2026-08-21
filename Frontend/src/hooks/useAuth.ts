@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 import { authApi } from '@/api/auth'
 import { tokenStore } from '@/store/auth'
-import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload, ResendVerificationPayload } from '@/types/auth'
+import type { RegisterPayload, LoginPayload, ChangePasswordPayload, ForgotPasswordPayload, ResetPasswordPayload, ResendVerificationPayload, VerifyCodePayload } from '@/types/auth'
 
 export function useCurrentUser() {
   return useQuery({
@@ -26,8 +26,15 @@ export function useLogin() {
       navigate('/dashboard')
     },
     onError: (error: Error, variables) => {
-      if (error instanceof AxiosError && error.response?.status === 403 && error.response?.data?.detail === 'email_not_verified') {
-        navigate('/resend-verification', { state: { email: variables.username } })
+      if (error instanceof AxiosError && error.response?.status === 403) {
+        const detail = error.response?.data?.detail
+        const reason = typeof detail === 'string' ? detail : detail?.reason
+        if (reason === 'email_not_verified') {
+          // Unverified — send a fresh code and go straight to code entry.
+          // The email comes from the server (login accepts email OR username).
+          const email = (typeof detail === 'object' && detail?.email) || variables.username
+          navigate('/verify-code', { state: { email, autoSend: true } })
+        }
       }
     },
   })
@@ -39,7 +46,22 @@ export function useRegister() {
   return useMutation({
     mutationFn: (data: RegisterPayload) => authApi.register(data),
     onSuccess: (_data, variables) => {
-      navigate('/login', { state: { checkEmail: true, email: variables.email } })
+      navigate('/verify-code', { state: { email: variables.email } })
+    },
+  })
+}
+
+export function useVerifyCode() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+
+  return useMutation({
+    // On success the server has set the auth cookies — treat as logged in.
+    mutationFn: (data: VerifyCodePayload) => authApi.verifyCode(data),
+    onSuccess: () => {
+      tokenStore.setAuthenticated(true)
+      queryClient.invalidateQueries({ queryKey: ['me'] })
+      navigate('/dashboard')
     },
   })
 }
